@@ -16,9 +16,9 @@ pub struct CpalRecord {
     stream: cpal::Stream,
     stream_closed: Arc<AtomicBool>,
 
-    // Use a shared read buffer..
+    // Use a shared heap-allocated read buffer (768 KiB) to avoid blowing thread stack..
     buffer_consumer: Consumer<f32>,
-    read_buffer: [f32; BUFFER_SIZE],
+    read_buffer: Box<[f32]>,
 }
 
 // Set max 'interim' buffer size to 2s. This defines the maximum time between the audio being
@@ -77,7 +77,7 @@ impl OpenInputStream for CpalRecord {
             stream,
             stream_closed,
 
-            read_buffer: [0.0; BUFFER_SIZE],
+            read_buffer: vec![0.0; BUFFER_SIZE].into_boxed_slice(),
             buffer_consumer,
         }))
     }

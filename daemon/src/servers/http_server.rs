@@ -89,6 +89,7 @@ pub async fn spawn_http_server(
             .service(upload_firmware)
             .default_service(web::to(default))
     })
+    .workers(2)
     .bind((settings.bind_address.clone(), settings.port));
 
     if let Err(e) = server {
@@ -312,10 +313,10 @@ async fn execute_command(
     request: web::Json<DaemonRequest>,
     app_data: Data<RwLock<AppData>>,
 ) -> HttpResponse {
-    let mut data = app_data.write().await;
+    let mut usb_tx = app_data.read().await.usb_tx.clone();
 
     // Errors propagate weirdly in the javascript world, so send all as OK, and handle there.
-    match handle_packet(request.0, &mut data.usb_tx).await {
+    match handle_packet(request.0, &mut usb_tx).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(error) => HttpResponse::Ok().json(DaemonResponse::Error(error.to_string())),
     }
@@ -543,10 +544,10 @@ async fn default(req: HttpRequest) -> HttpResponse {
 }
 
 async fn get_status(app_data: Data<RwLock<AppData>>) -> Result<DaemonStatus> {
-    let mut data = app_data.write().await;
+    let mut usb_tx = app_data.read().await.usb_tx.clone();
     let request = DaemonRequest::GetStatus;
 
-    let result = handle_packet(request, &mut data.usb_tx).await?;
+    let result = handle_packet(request, &mut usb_tx).await?;
     match result {
         DaemonResponse::Status(status) => Ok(status),
         _ => Err(anyhow!("Unexpected Daemon Status Result: {:?}", result)),

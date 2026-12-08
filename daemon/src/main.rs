@@ -97,7 +97,7 @@ pub struct PatchEvent {
     pub data: Patch,
 }
 
-#[tokio::main]
+#[tokio::main(worker_threads = 2)]
 async fn main() -> Result<()> {
     // If running the utility has an error, make sure log level is debug, and propagate the
     // error up to the user on Windows.

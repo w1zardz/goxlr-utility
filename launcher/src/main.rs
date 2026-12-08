@@ -17,7 +17,7 @@ static SOCKET_PATH: &str = "/tmp/goxlr.socket";
 static NAMED_PIPE: &str = "@goxlr.socket";
 static DAEMON_NAME: &str = "goxlr-daemon";
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
     // First thing to do, is check to see if the Daemon is running..
     if !is_daemon_running() {
@@ -76,7 +76,7 @@ fn launch_daemon() -> Result<()> {
 fn is_daemon_running() -> bool {
     use sysinfo::{ProcessRefreshKind, RefreshKind, System};
 
-    let process_refresh_kind = ProcessRefreshKind::everything().without_tasks();
+    let process_refresh_kind = ProcessRefreshKind::nothing();
     let refresh_kind = RefreshKind::nothing().with_processes(process_refresh_kind);
     let system = System::new_with_specifics(refresh_kind);
 
@@ -93,6 +93,7 @@ fn launch_daemon() -> Result<()> {
     // Ok, try a simple spawn and exit..
     if let Some(path) = locate_daemon_binary() {
         let mut command = Command::new(&path);
+        command.args(std::env::args_os().skip(1));
         command.arg("--start-ui");
         command.stdin(Stdio::null());
         command.stdout(Stdio::null());

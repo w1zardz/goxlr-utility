@@ -5,13 +5,17 @@ use lazy_static::lazy_static;
 use log::{debug, error};
 use mslnk::ShellLink;
 use std::ffi::OsStr;
+use std::mem;
 use std::path::PathBuf;
 use std::{env, fs};
-use sysinfo::{ProcessRefreshKind, RefreshKind, System};
 use tokio::signal::windows::{ctrl_break, ctrl_close, ctrl_logoff, ctrl_shutdown};
 use tokio::sync::mpsc;
 use tokio::time::Duration;
 use tokio::{select, time};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 use windows::core::{HSTRING, w};
 use winreg::RegKey;
@@ -56,25 +60,71 @@ pub fn display_error(message: String) {
     }
 }
 
-fn get_official_app_count() -> usize {
-    let process_refresh_kind = ProcessRefreshKind::everything().without_tasks();
-    let refresh_kind = RefreshKind::nothing().with_processes(process_refresh_kind);
-    let system = System::new_with_specifics(refresh_kind);
+struct SnapshotGuard(HANDLE);
 
-    let stable = OsStr::new(GOXLR_APP_NAME);
-    let beta = OsStr::new(GOXLR_BETA_APP_NAME);
-    system.processes_by_exact_name(stable).count() + system.processes_by_exact_name(beta).count()
+impl Drop for SnapshotGuard {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            unsafe {
+                let _ = CloseHandle(self.0);
+            }
+        }
+    }
+}
+
+fn wide_name_matches_any(wide: &[u16], targets: &[&str]) -> bool {
+    let end = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
+    let slice = &wide[..end];
+    targets.iter().any(|target| {
+        if target.is_ascii() {
+            slice.len() == target.len()
+                && slice
+                    .iter()
+                    .zip(target.bytes())
+                    .all(|(&w, b)| u8::try_from(w).is_ok_and(|c| c.eq_ignore_ascii_case(&b)))
+        } else {
+            String::from_utf16_lossy(slice).eq_ignore_ascii_case(target)
+        }
+    })
+}
+
+fn count_processes_by_name(targets: &[&str]) -> usize {
+    let snapshot = match unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) } {
+        Ok(handle) => SnapshotGuard(handle),
+        Err(_) => return 0,
+    };
+
+    let mut entry = PROCESSENTRY32W {
+        dwSize: mem::size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+
+    if unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_err() {
+        return 0;
+    }
+
+    let mut count = 0;
+    loop {
+        if wide_name_matches_any(&entry.szExeFile, targets) {
+            count += 1;
+        }
+        if unsafe { Process32NextW(snapshot.0, &mut entry) }.is_err() {
+            break;
+        }
+    }
+
+    count
+}
+
+fn get_official_app_count() -> usize {
+    count_processes_by_name(&[GOXLR_APP_NAME, GOXLR_BETA_APP_NAME])
 }
 
 fn get_utility_count() -> usize {
     if let Ok(exe) = env::current_exe()
-        && let Some(file_name) = exe.file_name()
+        && let Some(file_name) = exe.file_name().and_then(OsStr::to_str)
     {
-        let process_refresh_kind = ProcessRefreshKind::everything().without_tasks();
-        let refresh_kind = RefreshKind::nothing().with_processes(process_refresh_kind);
-        let system = System::new_with_specifics(refresh_kind);
-
-        return system.processes_by_exact_name(file_name).count();
+        return count_processes_by_name(&[file_name]);
     }
 
     0
@@ -86,7 +136,7 @@ pub async fn spawn_platform_runtime(
 ) -> Result<()> {
     // Grab an async shutdown event..
     let mut shutdown = state.shutdown.clone();
-    let mut duration = time::interval(Duration::from_millis(1000));
+    let mut duration = time::interval(Duration::from_secs(5));
 
     let mut ctrl_break = ctrl_break()?;
     let mut ctrl_close = ctrl_close()?;
@@ -96,7 +146,9 @@ pub async fn spawn_platform_runtime(
     loop {
         select! {
             _ = duration.tick() => {
-                let count = get_official_app_count();
+                let count = tokio::task::spawn_blocking(get_official_app_count)
+                    .await
+                    .unwrap_or(0);
                 if count > 0 {
                     throw_notification();
                     // We're calling 'DevicesStopped' here to force an end to the util, we can't use
@@ -230,4 +282,22 @@ fn locate_goxlr_driver() -> bool {
         return true;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GOXLR_APP_NAME, GOXLR_BETA_APP_NAME, wide_name_matches_any};
+
+    #[test]
+    fn wide_name_matches_case_insensitively_up_to_nul() {
+        let mut buf = [0_u16; 32];
+        for (slot, ch) in buf.iter_mut().zip("goxlr app.exe".encode_utf16()) {
+            *slot = ch;
+        }
+        assert!(wide_name_matches_any(
+            &buf,
+            &[GOXLR_APP_NAME, GOXLR_BETA_APP_NAME]
+        ));
+        assert!(!wide_name_matches_any(&buf, &["goxlr-daemon.exe"]));
+    }
 }
