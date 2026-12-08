@@ -61,8 +61,14 @@ pub async fn run_cli() -> Result<()> {
 
     client.poll_status().await?;
 
-    let needs_device = cli.subcommands.is_some()
-        || cli.microphone_controls.condenser_gain.is_some()
+    if let Some(SubCommands::Diagnostics { probes }) = &cli.subcommands {
+        run_diagnostics(&mut client, cli.device.as_deref(), *probes).await?;
+    }
+
+    let needs_device = !matches!(
+        &cli.subcommands,
+        None | Some(SubCommands::Diagnostics { .. })
+    ) || cli.microphone_controls.condenser_gain.is_some()
         || cli.microphone_controls.dynamic_gain.is_some()
         || cli.microphone_controls.jack_gain.is_some();
 
@@ -1104,6 +1110,7 @@ pub async fn run_cli() -> Result<()> {
                                 .await?;
                         }
                     },
+                    SubCommands::Diagnostics { .. } => {}
                 }
             }
         }
@@ -1333,9 +1340,128 @@ async fn run_microphone_level_test(
     Ok(())
 }
 
+#[derive(Debug, PartialEq)]
+struct RttStats {
+    sample_count: usize,
+    min_ms: f64,
+    p50_ms: f64,
+    p95_ms: f64,
+    max_ms: f64,
+}
+
+fn analyse_rtt_ms(mut samples: Vec<f64>) -> Option<RttStats> {
+    samples.retain(|v| v.is_finite() && *v >= 0.0);
+    if samples.is_empty() {
+        return None;
+    }
+    samples.sort_by(f64::total_cmp);
+    Some(RttStats {
+        sample_count: samples.len(),
+        min_ms: *samples.first().unwrap(),
+        p50_ms: percentile(&samples, 0.50),
+        p95_ms: percentile(&samples, 0.95),
+        max_ms: *samples.last().unwrap(),
+    })
+}
+
+async fn run_diagnostics(
+    client: &mut Box<dyn Client>,
+    device_filter: Option<&str>,
+    probes: u32,
+) -> Result<()> {
+    let status = client.status().clone();
+    let cfg = &status.config;
+
+    println!("Daemon: v{} ({})", cfg.daemon_version, cfg.platform);
+    println!(
+        "Driver: {:?} ({})",
+        cfg.driver_interface.interface,
+        cfg.driver_interface
+            .version
+            .as_ref()
+            .map(ToString::to_string)
+            .unwrap_or_else(|| String::from("n/a"))
+    );
+    println!(
+        "HTTP:   {} ({}:{}, cors={})",
+        if cfg.http_settings.enabled {
+            "enabled"
+        } else {
+            "disabled"
+        },
+        cfg.http_settings.bind_address,
+        cfg.http_settings.port,
+        cfg.http_settings.cors_enabled
+    );
+    println!(
+        "Paths:  profiles={} | mic-profiles={}",
+        status.paths.profile_directory.to_string_lossy(),
+        status.paths.mic_profile_directory.to_string_lossy()
+    );
+
+    let targets: Vec<(String, MixerStatus)> = status
+        .mixers
+        .into_iter()
+        .filter(|(serial, _)| device_filter.is_none_or(|f| f == serial))
+        .collect();
+
+    if targets.is_empty() {
+        if let Some(serial) = device_filter {
+            bail!("Device {serial} is not connected");
+        }
+        println!("Mixers: 0 connected (waiting for USB attach)");
+        return Ok(());
+    }
+
+    println!("Mixers: {} connected", targets.len());
+    for (serial, mixer) in targets {
+        let model = match mixer.hardware.device_type {
+            DeviceType::Full => "GoXLR (Full)",
+            DeviceType::Mini => "GoXLR (Mini)",
+            DeviceType::Unknown => "Unknown",
+        };
+        let mic_type = mixer.mic_status.mic_type;
+        let mic_gain = mixer.mic_status.mic_gains[mic_type];
+        println!();
+        println!(
+            "  [{serial}] {model} fw={} usb={}:{}",
+            mixer.hardware.versions.firmware,
+            mixer.hardware.usb_device.bus_number,
+            mixer.hardware.usb_device.address
+        );
+        println!(
+            "    Profiles: device='{}' | mic='{}' ({:?} {} dB)",
+            mixer.profile_name, mixer.mic_profile_name, mic_type, mic_gain
+        );
+
+        if probes > 0 {
+            let mut rtts = Vec::with_capacity(probes as usize);
+            let mut last_level = None;
+            for _ in 0..probes {
+                let started = Instant::now();
+                let level = client.mic_level(&serial).await?;
+                rtts.push(started.elapsed().as_secs_f64() * 1000.0);
+                last_level = Some(level);
+            }
+            if let Some(stats) = analyse_rtt_ms(rtts) {
+                println!(
+                    "    USB RTT ({} probes): min {:.2} ms | p50 {:.2} ms | p95 {:.2} ms | max {:.2} ms (last mic {:.1} dBFS)",
+                    stats.sample_count,
+                    stats.min_ms,
+                    stats.p50_ms,
+                    stats.p95_ms,
+                    stats.max_ms,
+                    last_level.unwrap_or(-72.0)
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{analyse_mic_levels, mic_gain_advice};
+    use super::{analyse_mic_levels, analyse_rtt_ms, mic_gain_advice};
 
     #[test]
     fn analyses_mic_levels_and_reports_headroom() {
@@ -1351,5 +1477,16 @@ mod tests {
         let hot = analyse_mic_levels(vec![-40.0, -10.0, -1.5]).expect("hot stats");
         assert_eq!(hot.near_clipping, 1);
         assert!(mic_gain_advice(&hot).contains("Too hot"));
+    }
+
+    #[test]
+    fn analyses_usb_rtt_percentiles() {
+        let stats = analyse_rtt_ms(vec![18.0, 10.0, 12.0, 11.0, 14.0, f64::NAN, -1.0])
+            .expect("valid rtt stats");
+        assert_eq!(stats.sample_count, 5);
+        assert_eq!(stats.min_ms, 10.0);
+        assert_eq!(stats.p50_ms, 12.0);
+        assert_eq!(stats.max_ms, 18.0);
+        assert!(analyse_rtt_ms(vec![]).is_none());
     }
 }

@@ -14,7 +14,7 @@ use enum_map::EnumMap;
 use goxlr_ipc::{
     Activation, ColourWay, DaemonCommand, DaemonConfig, DaemonStatus, DriverDetails, Files,
     FirmwareSource, FirmwareStatus, GoXLRCommand, HardwareStatus, HttpSettings, Locale, PathTypes,
-    Paths, SampleFile, UpdateState, UsbProductInformation,
+    SampleFile, UpdateState, UsbProductInformation,
 };
 use goxlr_types::{DeviceType, FirmwareDetails, VersionNumber};
 use goxlr_usb::device::base::{FullGoXLRDevice, GoXLRDevice};
@@ -39,9 +39,32 @@ const APP_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 type DeviceKey = (u8, u8, Option<String>);
 type AttachResult = (
     DeviceKey,
+    u64,
     Instant,
     Result<(Box<dyn FullGoXLRDevice>, HardwareStatus)>,
 );
+
+/// Encodes `(serial, generation)` into the unique identifier passed to USB event threads so a
+/// delayed disconnect or input event from a previous KVM/USB handle can never evict a live one.
+fn encode_device_instance(serial: &str, generation: u64) -> String {
+    format!("{serial}#{generation}")
+}
+
+/// Decodes an encoded `serial#generation` identifier back into `(serial, Some(generation))`.
+fn decode_device_instance(raw: &str) -> (&str, Option<u64>) {
+    if let Some((serial, gen_str)) = raw.rsplit_once('#')
+        && !serial.is_empty()
+        && let Ok(generation) = gen_str.parse::<u64>()
+    {
+        return (serial, Some(generation));
+    }
+    (raw, None)
+}
+
+fn is_stale_generation(active: Option<u64>, incoming: Option<u64>) -> bool {
+    matches!((active, incoming), (Some(cur), Some(inc)) if cur != inc)
+        || matches!((active, incoming), (None, Some(_)))
+}
 
 /// Progressive retry delay for devices that fail initial attach (e.g. driver still waking after KVM/boot).
 fn retry_delay(failures: u32) -> Duration {
@@ -136,15 +159,21 @@ pub async fn spawn_usb_handler(
     let (interface, version) = get_version();
     let mut driver_interface = DriverDetails { interface, version };
 
-    // Create the Primary Device List, and 'Ignore' list with progressive backoff..
+    // Create the Primary Device List, generation map, and 'Ignore' list with progressive backoff..
     let mut devices: HashMap<String, Device> = HashMap::new();
+    let mut device_generations: HashMap<String, u64> = HashMap::new();
+    let mut next_generation: u64 = 0;
     let mut devices_firmware: HashMap<String, FirmwareUpdateState> = HashMap::new();
     let mut ignore_list: HashMap<DeviceKey, (Instant, u32)> = HashMap::new();
 
+    // Cache autostart state so status rebuilds on fader/encoder moves don't stat() the filesystem.
+    let mut autostart_enabled = has_autostart();
+
     // Run blocking USB open/handshake off the async loop so UI/IPC stay responsive on KVM reconnects.
     let (attach_tx, mut attach_rx) = mpsc::channel::<AttachResult>(1);
-    let mut attaching = false;
-    let mut early_input: HashSet<String> = HashSet::new();
+    let mut attaching_generation: Option<u64> = None;
+    let mut pending_disconnect_generation: Option<u64> = None;
+    let mut early_input: HashSet<(String, Option<u64>)> = HashSet::new();
 
     let mut files = get_files(&mut file_manager, &settings).await;
     let mut daemon_status = get_daemon_status(
@@ -156,6 +185,7 @@ pub async fn spawn_usb_handler(
         &devices_firmware,
         files.clone(),
         &app_check,
+        autostart_enabled,
     )
     .await;
     let mut last_status_json: Option<serde_json::Value> = None;
@@ -245,9 +275,18 @@ pub async fn spawn_usb_handler(
                     }
                 }
             }
-            Some((key, started, attach_result)) = attach_rx.recv() => {
-                attaching = false;
+            Some((key, generation, started, attach_result)) = attach_rx.recv() => {
+                attaching_generation = None;
+                let disconnected_during_attach = pending_disconnect_generation.take() == Some(generation);
                 let (bus_number, address, _) = &key;
+                if disconnected_during_attach {
+                    early_input.clear();
+                    info!(
+                        "Device on bus {} address {} (gen {}) disconnected during attach; skipping registration",
+                        bus_number, address, generation
+                    );
+                    continue;
+                }
                 match attach_result {
                     Ok((handled_device, hardware)) => {
                         let serial_number = hardware.serial_number.clone();
@@ -261,14 +300,18 @@ pub async fn spawn_usb_handler(
                                     .await;
                                 settings.save().await;
 
-                                if early_input.remove(&serial_number) {
+                                if early_input.remove(&(serial_number.clone(), Some(generation)))
+                                    || early_input.remove(&(serial_number.clone(), None))
+                                {
                                     let _ = device.monitor_inputs().await;
                                 }
                                 info!(
-                                    "[{}] Device attached in {:?}",
+                                    "[{}] Device attached (gen {}) in {:?}",
                                     serial_number,
+                                    generation,
                                     started.elapsed()
                                 );
+                                device_generations.insert(serial_number.clone(), generation);
                                 devices.insert(serial_number, device);
                                 ignore_list.remove(&key);
                                 change_found = true;
@@ -307,7 +350,7 @@ pub async fn spawn_usb_handler(
             () = &mut detection_sleep => {
                 let now = Instant::now();
                 ignore_list.retain(|_, (expires, failures)| *expires > now || *failures > 0 && now.duration_since(*expires) < Duration::from_secs(60));
-                if !attaching && let Some(device) = find_new_device(&daemon_status, &ignore_list) {
+                if attaching_generation.is_none() && let Some(device) = find_new_device(&daemon_status, &ignore_list) {
                     let existing_serials: Vec<String> = get_all_serials(&devices);
                     let key: DeviceKey = (
                         device.bus_number(),
@@ -317,12 +360,24 @@ pub async fn spawn_usb_handler(
                     let tx = attach_tx.clone();
                     let d_tx = disconnect_sender.clone();
                     let e_tx = event_sender.clone();
+                    next_generation = next_generation.wrapping_add(1);
+                    if next_generation == 0 {
+                        next_generation = 1;
+                    }
+                    let generation = next_generation;
                     let started = Instant::now();
-                    attaching = true;
+                    attaching_generation = Some(generation);
+                    pending_disconnect_generation = None;
 
                     tokio::task::spawn_blocking(move || {
-                        let result = open_and_identify_device(device, existing_serials, d_tx, e_tx);
-                        let _ = tx.blocking_send((key, started, result));
+                        let result = open_and_identify_device(
+                            device,
+                            existing_serials,
+                            generation,
+                            d_tx,
+                            e_tx,
+                        );
+                        let _ = tx.blocking_send((key, generation, started, result));
                     });
                 }
                 detection_sleep.as_mut().reset(tokio::time::Instant::now() + detection_duration);
@@ -357,8 +412,28 @@ pub async fn spawn_usb_handler(
                 }
                 app_sleep.as_mut().reset(tokio::time::Instant::now() + APP_CHECK_INTERVAL);
             },
-            Some(serial) = disconnect_receiver.recv() => {
+            Some(raw_id) = disconnect_receiver.recv() => {
+                let (serial, generation) = decode_device_instance(&raw_id);
+                let serial = serial.to_owned();
+                if let Some(incoming_gen) = generation && attaching_generation == Some(incoming_gen) {
+                    debug!(
+                        "[{}] Disconnect arrived while generation {} is still attaching; deferring eviction",
+                        serial, incoming_gen
+                    );
+                    pending_disconnect_generation = Some(incoming_gen);
+                    continue;
+                }
+                if is_stale_generation(device_generations.get(&serial).copied(), generation) {
+                    debug!(
+                        "[{}] Ignoring stale disconnect for generation {:?} (active: {:?})",
+                        serial,
+                        generation,
+                        device_generations.get(&serial)
+                    );
+                    continue;
+                }
                 info!("[{}] Device Disconnected", serial);
+                device_generations.remove(&serial);
                 devices.remove(&serial);
 
                 // If this device was actively doing a firmware update that's not complete, we should scream
@@ -373,7 +448,19 @@ pub async fn spawn_usb_handler(
                 }
                 change_found = true;
             },
-            Some(serial) = event_receiver.recv() => {
+            Some(raw_id) = event_receiver.recv() => {
+                let (serial, generation) = decode_device_instance(&raw_id);
+                let serial = serial.to_owned();
+                if let Some(&active_gen) = device_generations.get(&serial)
+                    && let Some(incoming_gen) = generation
+                    && active_gen != incoming_gen
+                {
+                    debug!(
+                        "[{}] Ignoring stale input event for generation {} (active: {})",
+                        serial, incoming_gen, active_gen
+                    );
+                    continue;
+                }
                 if let Some(device) = devices.get_mut(&serial) {
                     let result = device.monitor_inputs().await;
                     if let Ok(changed) = result {
@@ -387,9 +474,9 @@ pub async fn spawn_usb_handler(
                     if device.needs_fast_update() {
                         update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
                     }
-                } else if attaching {
+                } else if attaching_generation.is_some() {
                     debug!("Input from {} while device is attaching; deferring until ready", serial);
-                    early_input.insert(serial);
+                    early_input.insert((serial, generation));
                 } else {
                     warn!("Cannot find registered device with serial: {}", serial);
                 }
@@ -473,7 +560,9 @@ pub async fn spawn_usb_handler(
                                 let _ = sender.send(extract_defaults(path_type, &path));
                             }
                             DaemonCommand::SetAutoStartEnabled(enabled) => {
-                                let _ = sender.send(set_autostart(enabled));
+                                let res = set_autostart(enabled);
+                                autostart_enabled = has_autostart();
+                                let _ = sender.send(res);
                                 change_found = true;
                             }
                             DaemonCommand::SetLogLevel(level) => {
@@ -725,6 +814,7 @@ pub async fn spawn_usb_handler(
                 &devices_firmware,
                 files.clone(),
                 &app_check,
+                autostart_enabled,
             )
             .await;
 
@@ -764,7 +854,9 @@ async fn get_daemon_status(
     firmware_state: &HashMap<String, FirmwareUpdateState>,
     files: Files,
     app_check: &Option<String>,
+    autostart_enabled: bool,
 ) -> DaemonStatus {
+    let snapshot = settings.snapshot_daemon_status().await;
     let mut status = DaemonStatus {
         config: DaemonConfig {
             http_settings: http_settings.clone(),
@@ -772,31 +864,24 @@ async fn get_daemon_status(
             driver_interface: driver_details.clone(),
             latest_firmware: firmware_versions.clone(),
             locale: Locale {
-                user_locale: settings.get_selected_locale().await,
+                user_locale: snapshot.selected_locale,
                 system_locale: SYSTEM_LOCALE.clone(),
             },
-            autostart_enabled: has_autostart(),
-            show_tray_icon: settings.get_show_tray_icon().await,
-            tts_enabled: settings.get_tts_enabled().await,
-            allow_network_access: settings.get_allow_network_access().await,
-            log_level: settings.get_log_level().await,
-            firmware_source: settings.get_firmware_source().await,
-            open_ui_on_launch: settings.get_open_ui_on_launch().await,
+            autostart_enabled,
+            show_tray_icon: snapshot.show_tray_icon,
+            tts_enabled: snapshot.tts_enabled,
+            allow_network_access: snapshot.allow_network_access,
+            log_level: snapshot.log_level,
+            firmware_source: snapshot.firmware_source,
+            open_ui_on_launch: snapshot.open_ui_on_launch,
             activation: Activation {
-                active_path: settings.get_activate().await,
+                active_path: snapshot.activate,
                 app_path: app_check.clone(),
             },
             platform: env::consts::OS.to_string(),
-            handle_macos_aggregates: settings.get_macos_handle_aggregates().await,
+            handle_macos_aggregates: snapshot.macos_handle_aggregates,
         },
-        paths: Paths {
-            profile_directory: settings.get_profile_directory().await,
-            mic_profile_directory: settings.get_mic_profile_directory().await,
-            samples_directory: settings.get_samples_directory().await,
-            presets_directory: settings.get_presets_directory().await,
-            icons_directory: settings.get_icons_directory().await,
-            logs_directory: settings.get_log_directory().await,
-        },
+        paths: snapshot.paths,
         files,
         ..Default::default()
     };
@@ -968,6 +1053,7 @@ fn get_all_serials(existing_devices: &HashMap<String, Device>) -> Vec<String> {
 fn open_and_identify_device(
     device: GoXLRDevice,
     existing_serials: Vec<String>,
+    generation: u64,
     disconnect_sender: Sender<String>,
     event_sender: Sender<String>,
 ) -> Result<(Box<dyn FullGoXLRDevice>, HardwareStatus)> {
@@ -1007,7 +1093,7 @@ fn open_and_identify_device(
         serial_number = serial;
         warn!("Generated Internal Serial Number: {}", serial_number);
     }
-    handled_device.set_unique_identifier(serial_number.clone());
+    handled_device.set_unique_identifier(encode_device_instance(&serial_number, generation));
 
     let colour_way = if serial_number.ends_with("AAI") || serial_number.ends_with("3AA") {
         ColourWay::White
@@ -1107,4 +1193,30 @@ async fn check_firmware_versions(x: FwSender, source: FirmwareSource) {
 
     debug!("Firmware Update Process Finished");
     let _ = x.send(map).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_device_instance, encode_device_instance, is_stale_generation};
+
+    #[test]
+    fn device_instance_generation_round_trip_and_stale_guard() {
+        let encoded = encode_device_instance("S190900000AAA", 7);
+        assert_eq!(decode_device_instance(&encoded), ("S190900000AAA", Some(7)));
+        assert_eq!(
+            decode_device_instance("S190900000AAA"),
+            ("S190900000AAA", None)
+        );
+        assert_eq!(
+            decode_device_instance("SN#weird#42"),
+            ("SN#weird", Some(42))
+        );
+
+        // Active generation 7: disconnect for gen 6 is stale, gen 7 is current.
+        assert!(is_stale_generation(Some(7), Some(6)));
+        assert!(!is_stale_generation(Some(7), Some(7)));
+        assert!(!is_stale_generation(Some(7), None));
+        // Device already removed: delayed disconnect for gen 6 is stale.
+        assert!(is_stale_generation(None, Some(6)));
+    }
 }
