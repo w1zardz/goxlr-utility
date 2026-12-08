@@ -61,7 +61,8 @@
 - `/firmware-upload/{serial}` и `firmware_update.rs`: валидировать `serial` (только ASCII буквы/цифры/`-`/`_`, без path traversal `..`/`/`/`\`), ограничивать размер файла (`64 МБ`), удалять временный файл при ошибке записи/переполнении и всегда требовать явное подтверждение (`UpdateState::Pause`) для пользовательского локального файла прошивки (если не `force`).
 - `/files/samples/{sample}`: обрабатывать ошибки `fs::read` без `.unwrap()`.
 
-### 3.4. Кроссплатформенный CI (Rust 1.100+)
+### 3.4. macOS 26 Tahoe CoreAudio и кроссплатформенный CI (Rust 1.100+)
+- `daemon/src/platform/macos/core_audio.rs`: сохранять существующий поиск через `IOAudioEngine` (VID/PID) и fallback на CoreAudio HAL (`get_goxlr_core_audio_devices` + `is_physical_goxlr`) для user-space USB audio драйвера macOS Tahoe (`usbaudiod`), принимающий только физический USB `TC-Helicon` `GoXLR` / `GoXLR Mini` и исключающий агрегаты (`AGGREGATE_PREFIX` / `LEGACY_PREFIX`); не ломать юнит-тесты `tahoe_tests`.
 - В `.github/workflows/build.yml` для `windows-latest` перед `cargo check --all-features` создавать `target/debug/examples` и `target/debug/build/examples` (обход бага `build.rs` крейта `tolk-sys 0.2.2` с новым layout Cargo).
 
 ## 4. Обязательные проверки перед коммитом и установкой
