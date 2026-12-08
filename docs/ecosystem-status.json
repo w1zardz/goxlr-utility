@@ -1,0 +1,1111 @@
+{
+  "generated_at": "2026-12-08T19:10:22Z",
+  "upstream": {
+    "repo": "GoXLR-on-Linux/goxlr-utility",
+    "default_branch": "main",
+    "head_sha": "49ab4e434f1d88c1b6005926a5734070cf8a709b",
+    "head_date": "2026-09-18T16:44:02Z",
+    "head_message": "Merge pull request #269 from RytisLT/fix-loop-gap",
+    "latest_release": {
+      "tag": "v1.2.4",
+      "name": "1.2.4 - Small Fixes",
+      "published_at": "2026-02-23T23:11:23Z"
+    },
+    "open_issues": [
+      {
+        "number": 274,
+        "title": "macOS: IPC `GetStatus` slows to 1–4 s after the daemon has run for days (wake from sleep), with ~0% CPU",
+        "author": "lexwebb",
+        "created_at": "2026-11-19T10:43:20Z",
+        "updated_at": "2026-11-19T10:43:20Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/274"
+      },
+      {
+        "number": 273,
+        "title": "[Windows] Sampler: rapid PlayNext presses are silently dropped near the end of a sample (restart flag ignored during flush)",
+        "author": "CatbotTsumi",
+        "created_at": "2026-11-14T07:36:07Z",
+        "updated_at": "2026-11-14T07:36:07Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/273"
+      },
+      {
+        "number": 270,
+        "title": "Effect encoder positions don't immediately update in the UI when a preset is loaded",
+        "author": "AnthonyFuller",
+        "created_at": "2026-10-26T13:53:46Z",
+        "updated_at": "2026-10-26T13:58:50Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/270"
+      },
+      {
+        "number": 265,
+        "title": "GoXLR Mini Utility crashes immediately on Windows 10 and Windows 11",
+        "author": "GameMakerGeorge",
+        "created_at": "2026-07-05T18:22:27Z",
+        "updated_at": "2026-07-05T18:22:27Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/265"
+      },
+      {
+        "number": 264,
+        "title": "Audio Choppy and cutting out randomly on windows 11",
+        "author": "Crazyboyki",
+        "created_at": "2026-07-02T18:03:46Z",
+        "updated_at": "2026-08-18T13:48:37Z",
+        "comments": 2,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/264"
+      },
+      {
+        "number": 258,
+        "title": "Audio stuttering on Nobara Linux 43",
+        "author": "FIREXDF",
+        "created_at": "2026-05-22T18:40:46Z",
+        "updated_at": "2026-05-22T18:40:46Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/258"
+      },
+      {
+        "number": 256,
+        "title": "Equalizer for headphones",
+        "author": "DennisBauer97",
+        "created_at": "2026-04-27T15:30:47Z",
+        "updated_at": "2026-04-27T15:30:47Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/256"
+      },
+      {
+        "number": 254,
+        "title": "no mic monitoring if submixs are enabled",
+        "author": "StraydogLP",
+        "created_at": "2026-04-12T18:45:45Z",
+        "updated_at": "2026-04-12T18:50:09Z",
+        "comments": 1,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/254"
+      },
+      {
+        "number": 252,
+        "title": "macOS: Choppy mic audio and routing issues with GoXLR (Telegram vs Telegram Lite comparison)",
+        "author": "flug",
+        "created_at": "2026-03-09T16:23:33Z",
+        "updated_at": "2026-05-06T21:44:06Z",
+        "comments": 6,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/252"
+      },
+      {
+        "number": 251,
+        "title": "Broadcast Stream Mix Channel Recieving No Input",
+        "author": "VictorHuff",
+        "created_at": "2026-03-03T23:37:56Z",
+        "updated_at": "2026-04-30T01:41:10Z",
+        "comments": 1,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/251"
+      },
+      {
+        "number": 248,
+        "title": "Error after restarting Mac Book M4 Pro on macOS 26.1",
+        "author": "maxurby",
+        "created_at": "2026-02-28T17:23:16Z",
+        "updated_at": "2026-02-28T17:23:16Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/248"
+      },
+      {
+        "number": 246,
+        "title": "cachyos - Mic static when game is in focus",
+        "author": "7JEO",
+        "created_at": "2026-02-09T19:48:25Z",
+        "updated_at": "2026-02-09T19:48:25Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/246"
+      },
+      {
+        "number": 221,
+        "title": "Ubuntu 24.04 and Linux Mint",
+        "author": "FrostyCoolSlug",
+        "created_at": "2025-06-04T22:09:50Z",
+        "updated_at": "2026-08-19T09:40:39Z",
+        "comments": 13,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/221"
+      }
+    ],
+    "open_prs": [
+      {
+        "number": 271,
+        "title": "Fix UI state not updating when encoder values are set or a fader button is held",
+        "author": "AnthonyFuller",
+        "created_at": "2026-10-26T13:57:54Z",
+        "updated_at": "2026-10-26T13:57:54Z",
+        "comments": 0,
+        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/pull/271"
+      }
+    ],
+    "our_fork": {
+      "repo": "w1zardz/goxlr-utility",
+      "default_branch": "main",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "pushed_at": "2026-12-08T18:57:29Z"
+    }
+  },
+  "active_forks": [
+    {
+      "repo": "sg448/goxlr-utility",
+      "url": "https://github.com/sg448/goxlr-utility",
+      "branch": "local-changes",
+      "pushed_at": "2026-12-05T22:45:12Z",
+      "ahead_by": 38,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "0aebbc8",
+          "date": "2026-12-05T06:23:26Z",
+          "message": "Note when the microphone step can be skipped"
+        },
+        {
+          "sha": "52c392e",
+          "date": "2026-12-05T06:25:17Z",
+          "message": "Play new recordings back at the level they were made"
+        },
+        {
+          "sha": "d440a4f",
+          "date": "2026-12-05T06:30:56Z",
+          "message": "Correct why this Mac records without the microphone step"
+        },
+        {
+          "sha": "987cd20",
+          "date": "2026-12-05T06:36:12Z",
+          "message": "Record why imported samples are still levelled"
+        },
+        {
+          "sha": "e037db1",
+          "date": "2026-12-05T22:42:07Z",
+          "message": "Split this Mac's notes out of the public notes"
+        }
+      ]
+    },
+    {
+      "repo": "Anthrasys/GoXLR-Studio",
+      "url": "https://github.com/Anthrasys/GoXLR-Studio",
+      "branch": "main",
+      "pushed_at": "2026-11-29T00:37:01Z",
+      "ahead_by": 4,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "7c02001",
+          "date": "2026-11-28T20:51:05Z",
+          "message": "feat: GoXLR Studio modern UI, Pro 10-band SM7B Equalizer, and native Windows app launcher"
+        },
+        {
+          "sha": "501e8f6",
+          "date": "2026-11-28T20:59:04Z",
+          "message": "design: Obsidian Studio Console redesign + calibrated Shure SM7B voice EQ"
+        },
+        {
+          "sha": "7d22f64",
+          "date": "2026-11-29T00:16:37Z",
+          "message": "fix(launcher): open GoXLR Studio app window directly in user Windows session"
+        },
+        {
+          "sha": "3c53104",
+          "date": "2026-11-29T00:37:24Z",
+          "message": "fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor"
+        }
+      ]
+    },
+    {
+      "repo": "nichtlegacy/goxlr-utility",
+      "url": "https://github.com/nichtlegacy/goxlr-utility",
+      "branch": "macos-virtual-audio",
+      "pushed_at": "2026-11-22T16:32:48Z",
+      "ahead_by": 53,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "baefb04",
+          "date": "2026-11-21T16:54:21Z",
+          "message": "fix(macos): let the Mac idle-sleep while the bridge runs audio IO"
+        },
+        {
+          "sha": "aa0b597",
+          "date": "2026-11-21T16:58:10Z",
+          "message": "feat(macos): choose which channels get a menubar volume slider"
+        },
+        {
+          "sha": "357035c",
+          "date": "2026-11-21T16:58:10Z",
+          "message": "build: sync embedded UI with the menubar slider settings"
+        },
+        {
+          "sha": "e139bc4",
+          "date": "2026-11-22T15:49:54Z",
+          "message": "Fix timestamped capture for macOS GoXLR devices"
+        },
+        {
+          "sha": "9f68c99",
+          "date": "2026-11-22T16:25:10Z",
+          "message": "Document the macOS audio incident and add regression tools"
+        }
+      ]
+    },
+    {
+      "repo": "timmo001/goxlr-utility",
+      "url": "https://github.com/timmo001/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-11-04T04:00:29Z",
+      "ahead_by": 6,
+      "behind_by": 127,
+      "recent_commits": [
+        {
+          "sha": "6608e79",
+          "date": "2025-01-12T14:46:30Z",
+          "message": "Create the desktop file"
+        },
+        {
+          "sha": "6747ee2",
+          "date": "2025-01-12T14:46:38Z",
+          "message": "Update entity"
+        },
+        {
+          "sha": "37b4f47",
+          "date": "2025-01-12T14:48:27Z",
+          "message": "Update"
+        },
+        {
+          "sha": "2366f7e",
+          "date": "2025-03-15T12:32:19Z",
+          "message": "Merge branch 'GoXLR-on-Linux:main' into main"
+        },
+        {
+          "sha": "f756dbf",
+          "date": "2025-04-19T14:00:35Z",
+          "message": "Merge branch 'GoXLR-on-Linux:main' into main"
+        }
+      ]
+    },
+    {
+      "repo": "MyNamesEMurray/goxlr-utility",
+      "url": "https://github.com/MyNamesEMurray/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-11-04T03:46:19Z",
+      "ahead_by": 15,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "09613b9",
+          "date": "2026-10-31T06:29:08Z",
+          "message": "Fix clippy failures blocking release verification"
+        },
+        {
+          "sha": "7626e7e",
+          "date": "2026-10-31T06:41:34Z",
+          "message": "Release workflow: macOS Packages path glob, don't cancel Windows matrix on failure"
+        },
+        {
+          "sha": "b78d52b",
+          "date": "2026-10-31T06:56:24Z",
+          "message": "Release workflow: install NSIS with chocolatey/winget instead of broken action"
+        },
+        {
+          "sha": "925ec76",
+          "date": "2026-10-31T07:09:17Z",
+          "message": "Release workflow: grant contents write so the draft can be created"
+        },
+        {
+          "sha": "885eaaa",
+          "date": "2026-11-04T03:46:17Z",
+          "message": "Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests"
+        }
+      ]
+    },
+    {
+      "repo": "DennisBauer97/goxlr-utility-renew",
+      "url": "https://github.com/DennisBauer97/goxlr-utility-renew",
+      "branch": "main",
+      "pushed_at": "2026-10-22T17:04:04Z",
+      "ahead_by": 4,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "bbcc624",
+          "date": "2026-10-22T16:30:52Z",
+          "message": "ui: scaffold new Vue 3 + TypeScript web UI project"
+        },
+        {
+          "sha": "ee0e669",
+          "date": "2026-10-22T17:00:00Z",
+          "message": "ui: rebuild the web UI with a modern, animated gaming design"
+        },
+        {
+          "sha": "d2a0b4c",
+          "date": "2026-10-22T17:00:00Z",
+          "message": "daemon: embed the new web UI build"
+        },
+        {
+          "sha": "dd7a90c",
+          "date": "2026-10-22T17:04:04Z",
+          "message": "Merge pull request #1 from DennisBauer97/claude/jolly-allen-ukq8np"
+        }
+      ]
+    },
+    {
+      "repo": "powange/goxlr-desk",
+      "url": "https://github.com/powange/goxlr-desk",
+      "branch": "main",
+      "pushed_at": "2026-10-22T04:07:32Z",
+      "ahead_by": 102,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "d865e40",
+          "date": "2026-10-22T03:12:06Z",
+          "message": "Project page for GitHub Pages (docs/), linked from the README"
+        },
+        {
+          "sha": "a8d3eec",
+          "date": "2026-10-22T03:22:07Z",
+          "message": "CI: speech-dispatcher-sys back on a bindgen that generates usize callbacks (Linux), a Unix-only mut on Windows"
+        },
+        {
+          "sha": "46838d6",
+          "date": "2026-10-22T03:31:36Z",
+          "message": "Merge pull request #7 from powange/feature/goxlr-desk"
+        },
+        {
+          "sha": "511b366",
+          "date": "2026-10-22T03:46:07Z",
+          "message": "Release without the macOS packages by default (experimental, untested since the rename; the runners are often cancelled)"
+        },
+        {
+          "sha": "e836c6a",
+          "date": "2026-10-22T03:49:18Z",
+          "message": "Merge pull request #8 from powange/release/without-macos"
+        }
+      ]
+    },
+    {
+      "repo": "iMAboud/goxlr-utility",
+      "url": "https://github.com/iMAboud/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-10-17T21:00:31Z",
+      "ahead_by": 56,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "1432466",
+          "date": "2026-10-14T01:15:52Z",
+          "message": "."
+        },
+        {
+          "sha": "625df1c",
+          "date": "2026-10-14T01:18:45Z",
+          "message": "."
+        },
+        {
+          "sha": "0986129",
+          "date": "2026-10-14T18:15:59Z",
+          "message": "."
+        },
+        {
+          "sha": "b3c33fb",
+          "date": "2026-10-17T18:21:37Z",
+          "message": "."
+        },
+        {
+          "sha": "dc32b9b",
+          "date": "2026-10-17T20:49:29Z",
+          "message": "."
+        }
+      ]
+    },
+    {
+      "repo": "wiifhub/goxlr-utility",
+      "url": "https://github.com/wiifhub/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-09-03T01:44:55Z",
+      "ahead_by": 4,
+      "behind_by": 3,
+      "recent_commits": [
+        {
+          "sha": "38511ea",
+          "date": "2026-09-02T22:30:38Z",
+          "message": "Add Mic Lab and safer profile recovery"
+        },
+        {
+          "sha": "32bf374",
+          "date": "2026-09-02T23:42:38Z",
+          "message": "Bundle responsive broadcast console UI"
+        },
+        {
+          "sha": "dce5fd3",
+          "date": "2026-09-03T00:58:09Z",
+          "message": "Fix embedded hardware preview layout"
+        },
+        {
+          "sha": "e742b15",
+          "date": "2026-09-03T01:43:22Z",
+          "message": "Consolidate UI source into utility repository"
+        }
+      ]
+    },
+    {
+      "repo": "Jefedi/goxlr-utility",
+      "url": "https://github.com/Jefedi/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-07-24T17:13:39Z",
+      "ahead_by": 21,
+      "behind_by": 3,
+      "recent_commits": [
+        {
+          "sha": "d2a25c2",
+          "date": "2026-07-20T17:42:28Z",
+          "message": "feat: interactive synoptic view linking GoXLR faders to Voicemeeter targets"
+        },
+        {
+          "sha": "e878a09",
+          "date": "2026-07-20T17:52:05Z",
+          "message": "fix: keep VM state refresh alive under command flood + synoptic polish"
+        },
+        {
+          "sha": "8890006",
+          "date": "2026-07-20T18:12:04Z",
+          "message": "test: prove vm_state refresh happens during the command flood, not after"
+        },
+        {
+          "sha": "9e6e59a",
+          "date": "2026-07-24T16:34:21Z",
+          "message": "Merge pull request #1 from Jefedi/gopoteto"
+        },
+        {
+          "sha": "6fa8e48",
+          "date": "2026-07-24T16:44:08Z",
+          "message": "ci: add Windows build workflow"
+        }
+      ]
+    },
+    {
+      "repo": "laforetbrut/goxlr-utility",
+      "url": "https://github.com/laforetbrut/goxlr-utility",
+      "branch": "main",
+      "pushed_at": "2026-06-12T01:36:57Z",
+      "ahead_by": 3,
+      "behind_by": 3,
+      "recent_commits": [
+        {
+          "sha": "1b938bb",
+          "date": "2026-06-12T00:57:03Z",
+          "message": "Skip audio init when the GoXLR is already running"
+        },
+        {
+          "sha": "820203c",
+          "date": "2026-06-12T00:57:04Z",
+          "message": "Bumped Version to 1.2.5"
+        },
+        {
+          "sha": "bb26c77",
+          "date": "2026-06-12T01:15:11Z",
+          "message": "Fix release builds"
+        }
+      ]
+    }
+  ],
+  "watched_repos": [
+    {
+      "repo": "GoXLR-on-Linux/goxlr-ui",
+      "category": "companion",
+      "notes": "Embedded Vue web UI for GoXLR Utility",
+      "url": "https://github.com/GoXLR-on-Linux/goxlr-ui",
+      "stars": 24,
+      "open_issues": 6,
+      "language": "Vue",
+      "pushed_at": "2026-09-17T22:55:23Z",
+      "recent_commits": [
+        {
+          "sha": "69ad818",
+          "date": "2026-09-17T22:55:22Z",
+          "message": "Sync 'Load Profile' dropdown on change"
+        },
+        {
+          "sha": "0ebc6fc",
+          "date": "2026-07-01T16:23:25Z",
+          "message": "Merge pull request #77 from takashiski/wrap-hardcoded-i18n"
+        },
+        {
+          "sha": "c4a0307",
+          "date": "2026-06-29T14:18:46Z",
+          "message": "Fix standalone proper nouns being wrapped in i18n strings."
+        }
+      ]
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-utility-ui-wrapper-app",
+      "category": "companion",
+      "notes": "Native Tauri desktop wrapper (goxlr-utility-ui.exe)",
+      "url": "https://github.com/GoXLR-on-Linux/goxlr-utility-ui-wrapper-app",
+      "stars": 14,
+      "open_issues": 1,
+      "language": "Rust",
+      "pushed_at": "2025-03-20T17:08:44Z",
+      "recent_commits": [
+        {
+          "sha": "e71bb2e",
+          "date": "2025-03-20T17:08:44Z",
+          "message": "Merge pull request #7 from JulanDeAlb/fix/single_instance"
+        },
+        {
+          "sha": "ce2dcf6",
+          "date": "2025-03-20T16:53:05Z",
+          "message": "fix(macOS): use single instance plugin"
+        },
+        {
+          "sha": "7d16e47",
+          "date": "2025-03-20T15:42:32Z",
+          "message": "Merge pull request #6 from JulanDeAlb/fix/icons"
+        }
+      ]
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-aspl",
+      "category": "companion",
+      "notes": "macOS AudioServerPlugin driver",
+      "url": "https://github.com/GoXLR-on-Linux/goxlr-aspl",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "C++",
+      "pushed_at": "2026-07-18T08:02:10Z",
+      "recent_commits": [
+        {
+          "sha": "48f4b7a",
+          "date": "2026-07-18T08:01:54Z",
+          "message": "Updated the plugin to simply create audio pairs. Demo app creates them"
+        },
+        {
+          "sha": "33b5e9c",
+          "date": "2024-02-26T19:00:26Z",
+          "message": "upload-artifact@v4"
+        },
+        {
+          "sha": "d792b6c",
+          "date": "2024-02-26T18:33:52Z",
+          "message": "Added build workflow"
+        }
+      ]
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-utility-streamdeck",
+      "category": "companion",
+      "notes": "Stream Deck plugin for GoXLR Utility",
+      "url": "https://github.com/GoXLR-on-Linux/goxlr-utility-streamdeck",
+      "stars": 70,
+      "open_issues": 2,
+      "language": "JavaScript",
+      "pushed_at": "2026-06-11T15:06:35Z",
+      "recent_commits": [
+        {
+          "sha": "783f219",
+          "date": "2026-06-11T15:06:35Z",
+          "message": "Merge pull request #13 from KindarConrath/setMonitorMix"
+        },
+        {
+          "sha": "2cbaa36",
+          "date": "2026-06-11T13:15:35Z",
+          "message": "fix suggested errors"
+        },
+        {
+          "sha": "fd0517a",
+          "date": "2026-06-08T06:08:49Z",
+          "message": "fix icon flickering"
+        }
+      ]
+    },
+    {
+      "repo": "pipeweaver/pipeweaver",
+      "category": "successor",
+      "notes": "FrostyCoolSlug next-gen Rust audio mixer",
+      "url": "https://github.com/pipeweaver/pipeweaver",
+      "stars": 277,
+      "open_issues": 9,
+      "language": "Rust",
+      "pushed_at": "2026-12-02T22:49:11Z",
+      "recent_commits": [
+        {
+          "sha": "b9c1559",
+          "date": "2026-12-02T22:49:11Z",
+          "message": "Merge pull request #41 from Snake1Byte/fix-ui-stuck-on-connecting"
+        },
+        {
+          "sha": "20bf541",
+          "date": "2026-12-02T22:16:51Z",
+          "message": "Check websocket for undefined before closing."
+        },
+        {
+          "sha": "6a0e6d4",
+          "date": "2026-11-30T16:21:26Z",
+          "message": "Merge pull request #38 from Snake1Byte/fix-null-description-devices"
+        }
+      ]
+    },
+    {
+      "repo": "FrostyCoolSlug/sd-sampler",
+      "category": "successor",
+      "notes": "GoXLR-style Rust sampler by GoXLR Utility maintainer",
+      "url": "https://github.com/FrostyCoolSlug/sd-sampler",
+      "stars": 1,
+      "open_issues": 3,
+      "language": "Rust",
+      "pushed_at": "2026-12-02T13:49:32Z",
+      "recent_commits": [
+        {
+          "sha": "bb9600a",
+          "date": "2026-12-02T13:21:40Z",
+          "message": "Moved Bundle filename from .sdPlugin -> .streamDeckPlugin"
+        },
+        {
+          "sha": "7947cde",
+          "date": "2026-12-02T12:20:53Z",
+          "message": "Bump version to 0.1.1"
+        },
+        {
+          "sha": "78caa82",
+          "date": "2026-12-02T12:16:33Z",
+          "message": "Clippy + rustfmt"
+        }
+      ]
+    },
+    {
+      "repo": "Skolastico/SlopXLR",
+      "category": "competitor_fork",
+      "notes": "Independent Windows Rust variant (security, soundboard, per-app audio)",
+      "url": "https://github.com/Skolastico/SlopXLR",
+      "stars": 1,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-07T22:09:34Z",
+      "recent_commits": [
+        {
+          "sha": "76b73dd",
+          "date": "2026-12-07T18:21:58Z",
+          "message": "Fix control security, soundboard playback and settings persistence"
+        },
+        {
+          "sha": "08b4367",
+          "date": "2026-10-13T10:52:11Z",
+          "message": "Delete AI_POLICY.md"
+        },
+        {
+          "sha": "3289215",
+          "date": "2026-10-13T00:05:34Z",
+          "message": "Introduce SlopXLR identity and complete English project guides"
+        }
+      ]
+    },
+    {
+      "repo": "MyNamesEMurray/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Security-audited fork (activator RCE, timeouts, native UI)",
+      "url": "https://github.com/MyNamesEMurray/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-11-04T03:46:19Z",
+      "recent_commits": [
+        {
+          "sha": "885eaaa",
+          "date": "2026-11-04T03:46:17Z",
+          "message": "Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests"
+        },
+        {
+          "sha": "925ec76",
+          "date": "2026-10-31T07:09:17Z",
+          "message": "Release workflow: grant contents write so the draft can be created"
+        },
+        {
+          "sha": "b78d52b",
+          "date": "2026-10-31T06:56:24Z",
+          "message": "Release workflow: install NSIS with chocolatey/winget instead of broken action"
+        }
+      ]
+    },
+    {
+      "repo": "HELLOZOYEAH/goxlr-excellent",
+      "category": "competitor_fork",
+      "notes": "Windows fork with multi-PC GoXLR workflow",
+      "url": "https://github.com/HELLOZOYEAH/goxlr-excellent",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-11-29T12:23:06Z",
+      "recent_commits": [
+        {
+          "sha": "cf79637",
+          "date": "2026-11-29T11:43:51Z",
+          "message": "GoXLR Excellent 2026.11.29.9"
+        },
+        {
+          "sha": "0c093b4",
+          "date": "2026-02-23T22:58:08Z",
+          "message": "Updated Cargo.lock"
+        },
+        {
+          "sha": "7f26217",
+          "date": "2026-02-23T20:28:34Z",
+          "message": "Bumped Version to 1.2.4"
+        }
+      ]
+    },
+    {
+      "repo": "RussianSanta12/GoXLR-Reviveware",
+      "category": "competitor",
+      "notes": "Community GoXLR revival, driver feasibility research, mic autotune",
+      "url": "https://github.com/RussianSanta12/GoXLR-Reviveware",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-04T02:05:25Z",
+      "recent_commits": [
+        {
+          "sha": "4cd300a",
+          "date": "2026-12-04T02:05:25Z",
+          "message": "feat(autotune): v2 - louder, fuller, keyboard-aware, mic profile export (#2)"
+        },
+        {
+          "sha": "4f3a1d6",
+          "date": "2026-12-04T01:49:39Z",
+          "message": "Merge pull request #1 from RussianSanta12/feat/autotune-prototype"
+        },
+        {
+          "sha": "4712049",
+          "date": "2026-12-03T23:59:25Z",
+          "message": "fix(autotune): address independent agent test findings"
+        }
+      ]
+    },
+    {
+      "repo": "iammrwrath/NovaXLR",
+      "category": "competitor",
+      "notes": "Rust GoXLR mixer & routing controller suite",
+      "url": "https://github.com/iammrwrath/NovaXLR",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-08T02:38:08Z",
+      "recent_commits": [
+        {
+          "sha": "5cac260",
+          "date": "2026-12-08T02:38:03Z",
+          "message": "Update README: point download to releases page, remove redundancy, add UI preview"
+        },
+        {
+          "sha": "e8b5c26",
+          "date": "2026-12-08T02:26:59Z",
+          "message": "chore: bump version to 1.2.27"
+        },
+        {
+          "sha": "c1efc93",
+          "date": "2026-12-07T22:25:19Z",
+          "message": "fix(installer): declare DriverInstalled before DoInit in NSIS script (v1.2.26)"
+        }
+      ]
+    },
+    {
+      "repo": "Anthrasys/GoXLR-Studio",
+      "category": "competitor_fork",
+      "notes": "Windows UI/launcher fork with studio EQ presets",
+      "url": "https://github.com/Anthrasys/GoXLR-Studio",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-11-29T00:37:01Z",
+      "recent_commits": [
+        {
+          "sha": "3c53104",
+          "date": "2026-11-29T00:37:24Z",
+          "message": "fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor"
+        },
+        {
+          "sha": "7d22f64",
+          "date": "2026-11-29T00:16:37Z",
+          "message": "fix(launcher): open GoXLR Studio app window directly in user Windows session"
+        },
+        {
+          "sha": "501e8f6",
+          "date": "2026-11-28T20:59:04Z",
+          "message": "design: Obsidian Studio Console redesign + calibrated Shure SM7B voice EQ"
+        }
+      ]
+    },
+    {
+      "repo": "powange/goxlr-desk",
+      "category": "competitor_fork",
+      "notes": "Active cross-platform fork with CI & desktop fixes",
+      "url": "https://github.com/powange/goxlr-desk",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-10-22T04:07:32Z",
+      "recent_commits": [
+        {
+          "sha": "e836c6a",
+          "date": "2026-10-22T03:49:18Z",
+          "message": "Merge pull request #8 from powange/release/without-macos"
+        },
+        {
+          "sha": "511b366",
+          "date": "2026-10-22T03:46:07Z",
+          "message": "Release without the macOS packages by default (experimental, untested since the rename; the runners are often cancelled)"
+        },
+        {
+          "sha": "46838d6",
+          "date": "2026-10-22T03:31:36Z",
+          "message": "Merge pull request #7 from powange/feature/goxlr-desk"
+        }
+      ]
+    },
+    {
+      "repo": "nichtlegacy/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Active macOS virtual audio & sleep-handling fork",
+      "url": "https://github.com/nichtlegacy/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-11-22T16:32:48Z",
+      "recent_commits": [
+        {
+          "sha": "9f68c99",
+          "date": "2026-11-22T16:25:10Z",
+          "message": "Document the macOS audio incident and add regression tools"
+        },
+        {
+          "sha": "e139bc4",
+          "date": "2026-11-22T15:49:54Z",
+          "message": "Fix timestamped capture for macOS GoXLR devices"
+        },
+        {
+          "sha": "357035c",
+          "date": "2026-11-21T16:58:10Z",
+          "message": "build: sync embedded UI with the menubar slider settings"
+        }
+      ]
+    },
+    {
+      "repo": "sg448/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Active sampler & macOS fixes fork",
+      "url": "https://github.com/sg448/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-05T22:45:12Z",
+      "recent_commits": [
+        {
+          "sha": "e037db1",
+          "date": "2026-12-05T22:42:07Z",
+          "message": "Split this Mac's notes out of the public notes"
+        },
+        {
+          "sha": "987cd20",
+          "date": "2026-12-05T06:36:12Z",
+          "message": "Record why imported samples are still levelled"
+        },
+        {
+          "sha": "d440a4f",
+          "date": "2026-12-05T06:30:56Z",
+          "message": "Correct why this Mac records without the microphone step"
+        }
+      ]
+    },
+    {
+      "repo": "CafeConFenix/MegaMixer",
+      "category": "competitor",
+      "notes": "Windows 11 Rust/Tauri digital audio router with GoXLR Utility integration",
+      "url": "https://github.com/CafeConFenix/MegaMixer",
+      "stars": 4,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-01T08:15:27Z",
+      "recent_commits": [
+        {
+          "sha": "b3bd3a4",
+          "date": "2026-12-01T08:12:40Z",
+          "message": "Add files via upload"
+        },
+        {
+          "sha": "fd4cb8b",
+          "date": "2026-11-28T10:04:22Z",
+          "message": "Delete .github/workflows/release.yml"
+        },
+        {
+          "sha": "37070c0",
+          "date": "2026-11-28T09:54:19Z",
+          "message": "Fix indentation in build.yml for release notes"
+        }
+      ]
+    },
+    {
+      "repo": "parzival-space/obs-goxlr-fader-sync-plugin",
+      "category": "ecosystem",
+      "notes": "OBS plugin syncing audio sources with GoXLR faders",
+      "url": "https://github.com/parzival-space/obs-goxlr-fader-sync-plugin",
+      "stars": 32,
+      "open_issues": 0,
+      "language": "C#",
+      "pushed_at": "2026-11-22T03:26:19Z",
+      "recent_commits": [
+        {
+          "sha": "8ec2c5b",
+          "date": "2026-11-22T03:22:28Z",
+          "message": "feat(mute behaviour): Improve Mute Behaviour Implementation (#46)"
+        },
+        {
+          "sha": "e7c14d7",
+          "date": "2026-11-22T02:21:54Z",
+          "message": "Bump version to 1.4.0 (#45)"
+        },
+        {
+          "sha": "ff94846",
+          "date": "2026-10-18T09:48:04Z",
+          "message": "Add Mute Behavior Option (#44)"
+        }
+      ]
+    }
+  ],
+  "discovered_repos": [
+    {
+      "repo": "NerdyTeK/NerdyTeK-Apps",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-Apps",
+      "stars": 1,
+      "language": "Batchfile",
+      "pushed_at": "2026-12-07T14:52:18Z",
+      "description": "NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or together."
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-GoXLR",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
+      "stars": 1,
+      "language": "PowerShell",
+      "pushed_at": "2026-12-07T14:51:31Z",
+      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
+    },
+    {
+      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
+      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-06T20:22:46Z",
+      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
+    },
+    {
+      "repo": "Daaboulex/goxlr-hm-nix",
+      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
+      "stars": 0,
+      "language": "Nix",
+      "pushed_at": "2026-12-06T13:01:47Z",
+      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
+    },
+    {
+      "repo": "TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
+      "url": "https://github.com/TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
+      "stars": 10,
+      "language": null,
+      "pushed_at": "2026-12-06T11:36:34Z",
+      "description": "tc helicon goxlr setup windows — TC Helicon GoXLR for Windows 11 and 10. Direct download, install steps and setup guide."
+    },
+    {
+      "repo": "ereyes-jr/XLR-Studio",
+      "url": "https://github.com/ereyes-jr/XLR-Studio",
+      "stars": 0,
+      "language": "C#",
+      "pushed_at": "2026-12-06T02:00:52Z",
+      "description": "GoXLR mini is no longer getting updates, and I had some issues with the software. So I threw it away Kobe style, reverse engineered that b, and then created XLR Studio with some improvements :D enjoy fellow GoXLR mini users (I don't own full ver, but this project is open source so do what you want with it)"
+    },
+    {
+      "repo": "raevibe/tuxlr",
+      "url": "https://github.com/raevibe/tuxlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-04T20:45:25Z",
+      "description": "Standalone Linux desktop app for the TC-Helicon GoXLR and GoXLR Mini, written in Rust (built on GoXLR Utility)"
+    },
+    {
+      "repo": "ferenyl/goxlrutil_api",
+      "url": "https://github.com/ferenyl/goxlrutil_api",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-02T04:09:28Z",
+      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
+    },
+    {
+      "repo": "aaronr7734/goxlr-devices-macos",
+      "url": "https://github.com/aaronr7734/goxlr-devices-macos",
+      "stars": 0,
+      "language": "C++",
+      "pushed_at": "2026-12-02T03:37:48Z",
+      "description": "macOS audio devices for each channel pair of a full-size GoXLR"
+    },
+    {
+      "repo": "Faulto/hyperx-goxlr-volume",
+      "url": "https://github.com/Faulto/hyperx-goxlr-volume",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-11-25T23:29:40Z",
+      "description": "Use a HyperX Cloud Alpha 2 Wireless wheel and playback mute to control GoXLR headphones on Linux."
+    },
+    {
+      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
+      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
+      "stars": 8,
+      "language": null,
+      "pushed_at": "2026-11-23T17:41:00Z",
+      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
+    },
+    {
+      "repo": "rselbo/goxlr_pulse",
+      "url": "https://github.com/rselbo/goxlr_pulse",
+      "stars": 0,
+      "language": "C++",
+      "pushed_at": "2026-11-20T16:49:49Z",
+      "description": "goxlr-pulse is a small daemon that mirrors GoXLR fader state to PulseAudio sink inputs."
+    },
+    {
+      "repo": "MineMax6543/ha-goxlr-control-plus",
+      "url": "https://github.com/MineMax6543/ha-goxlr-control-plus",
+      "stars": 2,
+      "language": "Python",
+      "pushed_at": "2026-11-16T20:03:20Z",
+      "description": "Resilient Home Assistant Custom integration to control a GoXLR via the GoXLR Utility"
+    }
+  ],
+  "feeds": {
+    "firmware": [
+      {
+        "name": "stable",
+        "url": "https://utility.frostycoolslug.com/update-site/stable/UpdateManifest_v3.xml",
+        "full_version": "1.4.3.110",
+        "mini_version": "1.2.1.49",
+        "full_file": "GoXLR-firmware-1.4.3.110.bin",
+        "mini_file": "GoXLR-firmware-mini-1.2.1.49.bin"
+      },
+      {
+        "name": "beta",
+        "url": "https://utility.frostycoolslug.com/update-site/beta/UpdateManifest_v3.xml",
+        "full_version": "1.5.1.901",
+        "mini_version": "1.3.1.050",
+        "full_file": "GoXLR-firmware-1.5.1.901.bin",
+        "mini_file": "GoXLR-firmware-mini-1.3.1.50.bin"
+      }
+    ],
+    "drivers": [
+      {
+        "name": "TC-Helicon GoXLR Driver 5.57 (stable)",
+        "url": "https://utility.frostycoolslug.com/update-site/drivers/TC-Helicon_GoXLR_Driver_5.57.zip",
+        "status": 200,
+        "content_length": "4278628",
+        "last_modified": "Wed, 21 Jan 2026 19:08:01 GMT",
+        "etag": "\"69712411-414964\""
+      }
+    ]
+  }
+}

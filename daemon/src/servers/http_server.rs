@@ -43,6 +43,7 @@ struct AppData {
     usb_tx: DeviceSender,
     broadcast_tx: BroadcastSender<PatchEvent>,
     file_paths: FilePaths,
+    bind_address: String,
 
     scribble_state: EnumMap<FaderName, ScribbleState>,
 }
@@ -65,6 +66,7 @@ pub async fn spawn_http_server(
         broadcast_tx: broadcast_tx.clone(),
         usb_tx: usb_tx.clone(),
         file_paths: file_paths.clone(),
+        bind_address: settings.bind_address.clone(),
         scribble_state: EnumMap::default(),
     }));
 
@@ -133,11 +135,16 @@ async fn websocket(
     req: HttpRequest,
     body: web::Payload,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let (response, mut session, msg_stream) = actix_ws::handle(&req, body)?;
+    let (mut usb_tx, mut broadcast_rx) = {
+        let data = app_data.read().await;
+        if !request_origin_allowed(&req, &data.bind_address) {
+            warn!("Rejected WebSocket request from disallowed Origin");
+            return Ok(HttpResponse::Forbidden().finish());
+        }
+        (data.usb_tx.clone(), data.broadcast_tx.subscribe())
+    };
 
-    let data = app_data.read().await;
-    let mut usb_tx = data.usb_tx.clone();
-    let mut broadcast_rx = data.broadcast_tx.subscribe();
+    let (response, mut session, msg_stream) = actix_ws::handle(&req, body)?;
 
     // Spawn the handler (this is now where we do stuff)
     actix_web::rt::spawn(async move {
@@ -310,10 +317,18 @@ async fn send_response(res: WsResponse, session: &mut Session) -> Result<(), Opt
 // news everybody! So do we.. :)
 #[post("/api/command")]
 async fn execute_command(
+    req: HttpRequest,
     request: web::Json<DaemonRequest>,
     app_data: Data<RwLock<AppData>>,
 ) -> HttpResponse {
-    let mut usb_tx = app_data.read().await.usb_tx.clone();
+    let mut usb_tx = {
+        let data = app_data.read().await;
+        if !request_origin_allowed(&req, &data.bind_address) {
+            warn!("Rejected /api/command from disallowed Origin");
+            return HttpResponse::Forbidden().finish();
+        }
+        data.usb_tx.clone()
+    };
 
     // Errors propagate weirdly in the javascript world, so send all as OK, and handle there.
     match handle_packet(request.0, &mut usb_tx).await {
@@ -456,10 +471,18 @@ async fn get_sample(sample: web::Path<String>, app_data: Data<RwLock<AppData>>) 
     let file = find_file_in_path(sample_path, path);
     if let Some(path) = file {
         debug!("Found at {:?}", path);
-        let mime_type = MimeGuess::from_path(path.clone()).first_or_octet_stream();
-        let mut builder = HttpResponse::Ok();
-        builder.insert_header(ContentType(mime_type));
-        return builder.body(fs::read(path).unwrap());
+        match fs::read(&path) {
+            Ok(bytes) => {
+                let mime_type = MimeGuess::from_path(&path).first_or_octet_stream();
+                let mut builder = HttpResponse::Ok();
+                builder.insert_header(ContentType(mime_type));
+                return builder.body(bytes);
+            }
+            Err(err) => {
+                warn!("Unable to read sample {:?}: {}", path, err);
+                return HttpResponse::NotFound().finish();
+            }
+        }
     }
 
     HttpResponse::NotFound().finish()
@@ -467,11 +490,22 @@ async fn get_sample(sample: web::Path<String>, app_data: Data<RwLock<AppData>>) 
 
 #[post("/firmware-upload/{serial}")]
 async fn upload_firmware(
+    req: HttpRequest,
     path: web::Path<String>,
     mut payload: Multipart,
     app_data: Data<RwLock<AppData>>,
 ) -> HttpResponse {
     let serial = path.into_inner();
+    if !is_valid_serial_param(&serial) {
+        return HttpResponse::BadRequest().body("Invalid device serial");
+    }
+    {
+        let data = app_data.read().await;
+        if !request_origin_allowed(&req, &data.bind_address) {
+            warn!("Rejected /firmware-upload from disallowed Origin");
+            return HttpResponse::Forbidden().finish();
+        }
+    }
     let file_path = env::temp_dir().join(format!("{serial}.bin"));
 
     let mut field = match payload.next().await {
@@ -551,5 +585,124 @@ async fn get_status(app_data: Data<RwLock<AppData>>) -> Result<DaemonStatus> {
     match result {
         DaemonResponse::Status(status) => Ok(status),
         _ => Err(anyhow!("Unexpected Daemon Status Result: {:?}", result)),
+    }
+}
+
+fn is_valid_serial_param(serial: &str) -> bool {
+    !serial.is_empty()
+        && serial.len() <= 64
+        && serial
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+fn origin_host(origin: &str) -> Option<&str> {
+    let rest = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))
+        .or_else(|| origin.strip_prefix("tauri://"))?;
+    let authority = rest.split('/').next()?;
+    if authority.starts_with('[') {
+        let end = authority.find(']')?;
+        Some(&authority[..=end])
+    } else {
+        Some(authority.split(':').next()?)
+    }
+}
+
+fn is_allowed_origin(origin: &str, bind_address: &str, request_host: Option<&str>) -> bool {
+    let Some(host) = origin_host(origin) else {
+        return false;
+    };
+    if host.eq_ignore_ascii_case("localhost")
+        || host == "127.0.0.1"
+        || host == "[::1]"
+        || host.eq_ignore_ascii_case("tauri.localhost")
+    {
+        return true;
+    }
+    if bind_address == "0.0.0.0" {
+        if let Some(req_host) = request_host {
+            let req_hostname = if req_host.starts_with('[') {
+                req_host
+                    .find(']')
+                    .map(|end| &req_host[..=end])
+                    .unwrap_or(req_host)
+            } else {
+                req_host.split(':').next().unwrap_or(req_host)
+            };
+            return host.eq_ignore_ascii_case(req_hostname);
+        }
+        return false;
+    }
+    host.eq_ignore_ascii_case(bind_address)
+}
+
+fn request_origin_allowed(req: &HttpRequest, bind_address: &str) -> bool {
+    let Some(raw) = req.headers().get(actix_web::http::header::ORIGIN) else {
+        // Non-browser native clients (DeskSwitch, goxlr-client, curl) do not send Origin.
+        return true;
+    };
+    let Ok(origin) = raw.to_str() else {
+        return false;
+    };
+    let host_header = req
+        .headers()
+        .get(actix_web::http::header::HOST)
+        .and_then(|h| h.to_str().ok());
+    is_allowed_origin(origin, bind_address, host_header)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_allowed_origin, is_valid_serial_param};
+
+    #[test]
+    fn validates_firmware_upload_serial_against_traversal() {
+        assert!(is_valid_serial_param("S190900000ABC"));
+        assert!(is_valid_serial_param("UNKNOWN-SN-0"));
+        assert!(!is_valid_serial_param(""));
+        assert!(!is_valid_serial_param("../evil"));
+        assert!(!is_valid_serial_param("a/b"));
+        assert!(!is_valid_serial_param("a\\b"));
+    }
+
+    #[test]
+    fn enforces_loopback_and_same_host_origin_policy() {
+        assert!(is_allowed_origin(
+            "http://localhost:14564",
+            "localhost",
+            None
+        ));
+        assert!(is_allowed_origin(
+            "http://127.0.0.1:14564",
+            "localhost",
+            None
+        ));
+        assert!(is_allowed_origin(
+            "http://tauri.localhost",
+            "localhost",
+            None
+        ));
+        assert!(!is_allowed_origin(
+            "https://evil.example",
+            "localhost",
+            None
+        ));
+        assert!(!is_allowed_origin(
+            "http://localhost.evil.example",
+            "localhost",
+            None
+        ));
+        assert!(is_allowed_origin(
+            "http://192.168.1.10:14564",
+            "0.0.0.0",
+            Some("192.168.1.10:14564")
+        ));
+        assert!(!is_allowed_origin(
+            "https://evil.example",
+            "0.0.0.0",
+            Some("192.168.1.10:14564")
+        ));
     }
 }

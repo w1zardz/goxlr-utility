@@ -1,3 +1,28 @@
+## `w1zardz/goxlr-utility` — Windows-Optimized & Hardened Fork
+
+MIT-licensed fork of [`GoXLR-on-Linux/goxlr-utility`](https://github.com/GoXLR-on-Linux/goxlr-utility) focused on Windows USB/KVM reliability, low idle CPU/RAM footprint, audio fixes, and local API security (fully compatible with `goxlr-utility-ui`, `goxlr-client`, and `MSI DeskSwitch`).
+
+### Key Improvements Over Upstream `v1.2.4`
+- **Windows TUSBAudio FFI & KVM stability (`usb/src/device/tusb/`):** fixed stack `Vec` header corruption UB in `event_loop`, fixed `&u64 → *mut u32` UB in Win32 PnP enumeration, added `read_len <= buffer.len()` bounds check, RAII `CloseHandle` / `DeviceHandle::drop`, full `REG_MULTI_SZ` interface-list change detection for KVM reconnects, and eliminated the 100% CPU busy-spin in `await_data()` using `sync_channel` + `recv_timeout`.
+- **32× lower Windows idle CPU & 70%+ fewer threads (`daemon/`, `launcher/`):** replaced per-second `sysinfo::ProcessRefreshKind::everything()` scans with zero-alloc Win32 `CreateToolhelp32Snapshot` in `spawn_blocking` (5 s interval), bounded Tokio (`worker_threads = 2`) and Actix (`workers(2)`), adaptive `update_sleep` (`50 ms` active / `250 ms` idle), skipped JSON tree diffing when 0 WebSocket clients are subscribed, fixed `ignore_list` growth, and replaced the 50 Hz tray timer + `HICON` leak.
+- **Audio & UI fixes (`audio/`, `daemon/src/device.rs`):** fixed dropped rapid sampler `PlayNext` restarts during WASAPI ring-buffer flush (`#273`), moved 768 KiB capture buffer off the thread stack (`Box<[f32]>`), eliminated per-chunk resampler reallocations, synced cached UI encoder positions & fader hold updates (`#270` / PR `#271`), and removed panicking `.unwrap()` calls on file/audio/firmware paths.
+- **Local HTTP/WebSocket security (`daemon/src/servers/http_server.rs`, `events.rs`):** blocked arbitrary command execution via `SetActivatorPath` / `Activate` (restricted to `goxlr-utility-ui`), enforced loopback/same-host `Origin` validation on mutating/WebSocket endpoints, and blocked path traversal in `/firmware-upload/{serial}`.
+- **Automated GoXLR Ecosystem Monitor:** tracks upstream commits/releases/issues/PRs, active forks ahead of upstream, companion/competitor repositories, and firmware/driver feeds via [`scripts/monitor_ecosystem.py`](scripts/monitor_ecosystem.py), [`scripts/Monitor-GoXlrEcosystem.ps1`](scripts/Monitor-GoXlrEcosystem.ps1), and [`.github/workflows/ecosystem-monitor.yml`](.github/workflows/ecosystem-monitor.yml) → [`docs/ECOSYSTEM-REPORT.md`](docs/ECOSYSTEM-REPORT.md).
+- **Engineering rules:** see [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
+
+### Verified Windows Benchmarks (`i9-14900KF`, GoXLR Driver `5.57.0.26390`)
+
+| Metric | Stock `v1.2.4` | This Fork (`--release`, thin LTO) |
+|---|---:|---:|
+| Idle CPU (per 5 s, 10 s avg) | `500.0 ms` (`10.0%` core) | **`15.6 ms`** (`0.31%` core, **32× lower**) |
+| Threads | `74` | **`21`** (`−71.6%`) |
+| Private RAM | `18.20 MB` | **`7.14 MB`** (`−60.8%`) |
+| Working Set RAM | `33.50 MB` | **`26.17 MB`** (`−21.9%`) |
+| Kernel Handles | `450` | **`327`** (`−27.3%`) |
+| `goxlr-daemon.exe` size | `23.49 MB` | **`18.48 MB`** (`−21.3%`) |
+
+---
+
 [![Support Server](https://img.shields.io/discord/1124010710138106017.svg?label=Discord&logo=Discord&colorB=7289da&style=flat)](https://discord.gg/BRBjkkbvmZ)
 [![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/goxlr-on-linux/goxlr-utility?label=Latest)](http://github.com/goxlr-on-linux/goxlr-utility/releases/latest)
 ![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/goxlr-on-linux/goxlr-utility/build.yml)

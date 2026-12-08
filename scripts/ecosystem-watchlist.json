@@ -1,0 +1,115 @@
+{
+  "upstream_repo": "GoXLR-on-Linux/goxlr-utility",
+  "our_fork": "w1zardz/goxlr-utility",
+  "fork_scan": {
+    "max_forks_to_fetch": 100,
+    "active_since": "2025-06-01",
+    "max_forks_to_compare": 40
+  },
+  "watched_repos": [
+    {
+      "repo": "GoXLR-on-Linux/goxlr-ui",
+      "category": "companion",
+      "notes": "Embedded Vue web UI for GoXLR Utility"
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-utility-ui-wrapper-app",
+      "category": "companion",
+      "notes": "Native Tauri desktop wrapper (goxlr-utility-ui.exe)"
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-aspl",
+      "category": "companion",
+      "notes": "macOS AudioServerPlugin driver"
+    },
+    {
+      "repo": "GoXLR-on-Linux/goxlr-utility-streamdeck",
+      "category": "companion",
+      "notes": "Stream Deck plugin for GoXLR Utility"
+    },
+    {
+      "repo": "pipeweaver/pipeweaver",
+      "category": "successor",
+      "notes": "FrostyCoolSlug next-gen Rust audio mixer"
+    },
+    {
+      "repo": "FrostyCoolSlug/sd-sampler",
+      "category": "successor",
+      "notes": "GoXLR-style Rust sampler by GoXLR Utility maintainer"
+    },
+    {
+      "repo": "Skolastico/SlopXLR",
+      "category": "competitor_fork",
+      "notes": "Independent Windows Rust variant (security, soundboard, per-app audio)"
+    },
+    {
+      "repo": "MyNamesEMurray/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Security-audited fork (activator RCE, timeouts, native UI)"
+    },
+    {
+      "repo": "HELLOZOYEAH/goxlr-excellent",
+      "category": "competitor_fork",
+      "notes": "Windows fork with multi-PC GoXLR workflow"
+    },
+    {
+      "repo": "RussianSanta12/GoXLR-Reviveware",
+      "category": "competitor",
+      "notes": "Community GoXLR revival, driver feasibility research, mic autotune"
+    },
+    {
+      "repo": "iammrwrath/NovaXLR",
+      "category": "competitor",
+      "notes": "Rust GoXLR mixer & routing controller suite"
+    },
+    {
+      "repo": "Anthrasys/GoXLR-Studio",
+      "category": "competitor_fork",
+      "notes": "Windows UI/launcher fork with studio EQ presets"
+    },
+    {
+      "repo": "powange/goxlr-desk",
+      "category": "competitor_fork",
+      "notes": "Active cross-platform fork with CI & desktop fixes"
+    },
+    {
+      "repo": "nichtlegacy/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Active macOS virtual audio & sleep-handling fork"
+    },
+    {
+      "repo": "sg448/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Active sampler & macOS fixes fork"
+    },
+    {
+      "repo": "CafeConFenix/MegaMixer",
+      "category": "competitor",
+      "notes": "Windows 11 Rust/Tauri digital audio router with GoXLR Utility integration"
+    },
+    {
+      "repo": "parzival-space/obs-goxlr-fader-sync-plugin",
+      "category": "ecosystem",
+      "notes": "OBS plugin syncing audio sources with GoXLR faders"
+    }
+  ],
+  "github_search_queries": [
+    "goxlr in:name,description"
+  ],
+  "firmware_manifests": [
+    {
+      "name": "stable",
+      "url": "https://utility.frostycoolslug.com/update-site/stable/UpdateManifest_v3.xml"
+    },
+    {
+      "name": "beta",
+      "url": "https://utility.frostycoolslug.com/update-site/beta/UpdateManifest_v3.xml"
+    }
+  ],
+  "driver_downloads": [
+    {
+      "name": "TC-Helicon GoXLR Driver 5.57 (stable)",
+      "url": "https://utility.frostycoolslug.com/update-site/drivers/TC-Helicon_GoXLR_Driver_5.57.zip"
+    }
+  ]
+}
