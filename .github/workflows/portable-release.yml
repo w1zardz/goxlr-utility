@@ -1,0 +1,177 @@
+name: Portable Multi-OS Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Release
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-portable-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-portable-release-
+
+      # tolk-sys 0.2.2 copies vendor DLLs into ../../../examples from OUT_DIR without creating the directory.
+      - name: Prepare Tolk runtime destination
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path target/release/examples | Out-Null
+          New-Item -ItemType Directory -Force -Path target/release/build/examples | Out-Null
+
+      - name: Build Windows Binaries
+        run: cargo build --release --all-features -p goxlr-daemon -p goxlr-launcher -p goxlr-client
+
+      - name: Package Windows Archive
+        shell: pwsh
+        run: |
+          $stage = "dist/windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target/release/goxlr-daemon.exe $stage/
+          Copy-Item target/release/goxlr-launcher.exe $stage/
+          Copy-Item target/release/goxlr-client.exe $stage/
+          Copy-Item README.md $stage/
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/goxlr-utility-windows-x64.zip" -Force
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goxlr-utility-windows-x64
+          path: dist/goxlr-utility-windows-x64.zip
+
+  build_macos:
+    name: Build macOS Apple Silicon
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Cargo Release
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-arm64-portable-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-arm64-portable-release-
+
+      - name: Run Workspace Tests (including Tahoe CoreAudio)
+        run: cargo test --workspace
+
+      - name: Build macOS ARM64 Binaries
+        run: cargo build --release --all-features --target aarch64-apple-darwin -p goxlr-daemon -p goxlr-launcher -p goxlr-client
+
+      - name: Package macOS Archive
+        run: |
+          mkdir -p dist/macos-arm64
+          cp target/aarch64-apple-darwin/release/goxlr-daemon dist/macos-arm64/
+          cp target/aarch64-apple-darwin/release/goxlr-launcher dist/macos-arm64/
+          cp target/aarch64-apple-darwin/release/goxlr-client dist/macos-arm64/
+          cp README.md dist/macos-arm64/
+          tar -czf dist/goxlr-utility-macos-arm64.tar.gz -C dist/macos-arm64 .
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goxlr-utility-macos-arm64
+          path: dist/goxlr-utility-macos-arm64.tar.gz
+
+  build_linux:
+    name: Build Linux x64
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config libspeechd-dev libpulse-dev
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Release
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-portable-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-portable-release-
+
+      - name: Build Linux Binaries
+        run: cargo build --release --all-features -p goxlr-daemon -p goxlr-launcher -p goxlr-client
+
+      - name: Package Linux Archive
+        run: |
+          mkdir -p dist/linux-x64
+          cp target/release/goxlr-daemon dist/linux-x64/
+          cp target/release/goxlr-launcher dist/linux-x64/
+          cp target/release/goxlr-client dist/linux-x64/
+          cp README.md dist/linux-x64/
+          tar -czf dist/goxlr-utility-linux-x64.tar.gz -C dist/linux-x64 .
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goxlr-utility-linux-x64
+          path: dist/goxlr-utility-linux-x64.tar.gz
+
+  publish:
+    name: Checksums & GitHub Release
+    needs: [build_windows, build_macos, build_linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist
+          sha256sum goxlr-utility-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Checksums Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256sums
+          path: dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/goxlr-utility-windows-x64.zip
+            dist/goxlr-utility-macos-arm64.tar.gz
+            dist/goxlr-utility-linux-x64.tar.gz
+            dist/SHA256SUMS.txt

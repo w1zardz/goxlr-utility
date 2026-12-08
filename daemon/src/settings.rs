@@ -2,7 +2,7 @@ use crate::mic_profile::DEFAULT_MIC_PROFILE_NAME;
 use crate::profile::DEFAULT_PROFILE_NAME;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
-use goxlr_ipc::{FirmwareSource, GoXLRCommand, LogLevel};
+use goxlr_ipc::{FirmwareSource, GoXLRCommand, LogLevel, Paths as IpcPaths};
 use goxlr_profile_loader::atomic::atomic_write;
 use goxlr_types::VodMode;
 use goxlr_types::VodMode::Routable;
@@ -35,6 +35,20 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     name.push(".");
     name.push(suffix);
     PathBuf::from(name)
+}
+
+#[derive(Debug, Clone)]
+pub struct DaemonStatusSettings {
+    pub selected_locale: Option<String>,
+    pub show_tray_icon: bool,
+    pub tts_enabled: Option<bool>,
+    pub allow_network_access: bool,
+    pub log_level: LogLevel,
+    pub firmware_source: FirmwareSource,
+    pub open_ui_on_launch: bool,
+    pub activate: Option<String>,
+    pub macos_handle_aggregates: bool,
+    pub paths: IpcPaths,
 }
 
 #[derive(Debug, Clone)]
@@ -200,6 +214,53 @@ impl SettingsHandle {
         self.data_dir.join(suffix)
     }
 
+    /// Snapshots all daemon status config fields and paths under a single RwLock read.
+    pub async fn snapshot_daemon_status(&self) -> DaemonStatusSettings {
+        let settings = self.settings.read().await;
+        #[cfg(feature = "tts")]
+        let tts_enabled = Some(settings.tts_enabled.unwrap_or(false));
+        #[cfg(not(feature = "tts"))]
+        let tts_enabled = None;
+
+        DaemonStatusSettings {
+            selected_locale: settings.selected_locale.clone(),
+            show_tray_icon: settings.show_tray_icon.unwrap_or(true),
+            tts_enabled,
+            allow_network_access: settings.allow_network_access.unwrap_or(false),
+            log_level: settings.log_level.clone().unwrap_or(LogLevel::Info),
+            firmware_source: settings.firmware_source.unwrap_or_default(),
+            open_ui_on_launch: settings.open_ui_on_launch.unwrap_or(false),
+            activate: settings.activate.clone(),
+            macos_handle_aggregates: settings.macos_handle_aggregates.unwrap_or(true),
+            paths: IpcPaths {
+                profile_directory: settings
+                    .profile_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::Profiles)),
+                mic_profile_directory: settings
+                    .mic_profile_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::MicProfiles)),
+                samples_directory: settings
+                    .samples_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::Samples)),
+                presets_directory: settings
+                    .presets_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::Presets)),
+                icons_directory: settings
+                    .icons_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::Icons)),
+                logs_directory: settings
+                    .logs_directory
+                    .clone()
+                    .unwrap_or_else(|| self.get_default_path(Paths::Logs)),
+            },
+        }
+    }
+
     pub async fn get_show_tray_icon(&self) -> bool {
         let settings = self.settings.read().await;
         settings.show_tray_icon.unwrap()
@@ -220,6 +281,7 @@ impl SettingsHandle {
         settings.firmware_source = Some(source);
     }
 
+    #[allow(dead_code)]
     pub async fn get_selected_locale(&self) -> Option<String> {
         let settings = self.settings.read().await;
         settings.selected_locale.clone()

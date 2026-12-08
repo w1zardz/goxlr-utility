@@ -153,6 +153,13 @@ pub enum SubCommands {
         #[clap[subcommand]]
         command: DeviceSettings,
     },
+
+    /// Print daemon, driver, HTTP, and live USB round-trip latency diagnostics
+    Diagnostics {
+        /// Number of live USB round-trip probes per connected device (0 to skip)
+        #[arg(long, default_value_t = 10)]
+        probes: u32,
+    },
 }
 
 fn percent_value(s: &str) -> Result<u8, String> {

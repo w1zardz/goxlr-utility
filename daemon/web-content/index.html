@@ -8,6 +8,14 @@
     <title>GoXLR Utility</title>
     <script type="module" crossorigin src="/assets/index-BJM830Pw.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-5sq1XGk0.css">
+    <style>
+      /* Widen Mic Profiles sidebar so longer profile names remain readable */
+      .profile-border[data-v-a1adf6fe] {
+        width: 320px !important;
+        min-width: 280px;
+        max-width: 100%;
+      }
+    </style>
   </head>
   <body>
     <noscript>
@@ -27,6 +35,36 @@
           img.onload = () => context.drawImage(img, 0, 0);
           img.src = 'wheel.png';
       };
+
+      (function () {
+          let scheduled = false;
+          function syncProfileTooltips() {
+              scheduled = false;
+              const items = document.querySelectorAll('.left_side');
+              for (const el of items) {
+                  const label = (el.textContent || '').trim();
+                  if (label && el.getAttribute('title') !== label) {
+                      el.setAttribute('title', label);
+                  }
+              }
+          }
+          function scheduleSync() {
+              if (!scheduled) {
+                  scheduled = true;
+                  window.requestAnimationFrame(syncProfileTooltips);
+              }
+          }
+          document.addEventListener('DOMContentLoaded', function () {
+              const root = document.getElementById('app') || document.body;
+              if (!root) return;
+              syncProfileTooltips();
+              new MutationObserver(scheduleSync).observe(root, {
+                  childList: true,
+                  subtree: true,
+                  characterData: true
+              });
+          });
+      })();
     </script>
   </body>
 </html>

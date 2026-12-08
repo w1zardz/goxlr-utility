@@ -34,7 +34,7 @@ use crate::SettingsHandle;
 use crate::audio::{AudioFile, AudioHandler};
 use crate::events::EventTriggers;
 use crate::events::EventTriggers::TTSMessage;
-use crate::files::find_file_in_path;
+use crate::files::{SampleFileIndex, find_file_in_path};
 use crate::firmware::firmware_update::{
     FirmwareMessages, HardwareProgressResponse, ProgressResponse, ValidateUploadChunkResponse,
 };
@@ -1247,15 +1247,14 @@ impl<'a> Device<'a> {
 
     pub async fn validate_sampler(&mut self) -> Result<()> {
         let sample_path = self.settings.get_samples_directory().await;
+        let index = tokio::task::spawn_blocking(move || SampleFileIndex::scan(&sample_path))
+            .await
+            .unwrap_or_default();
+
         for bank in SampleBank::iter() {
             for button in SampleButtons::iter() {
                 let tracks = self.profile.get_sample_bank(bank, button);
-                tracks.retain(|track| {
-                    let file = PathBuf::from(track.track.clone());
-
-                    // Simply, if this returns None, the file isn't present.
-                    find_file_in_path(sample_path.clone(), file).is_some()
-                });
+                tracks.retain(|track| index.contains(std::path::Path::new(&track.track)));
             }
         }
 

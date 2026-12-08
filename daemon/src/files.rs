@@ -7,7 +7,7 @@ This has been created as a separate mod primarily because profile.rs is big enou
 secondly because it's managing different types of files
  */
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::ffi::OsString;
 use std::fs;
 use std::fs::{File, create_dir_all};
@@ -356,6 +356,77 @@ fn create_watcher() -> notify::Result<(RecommendedWatcher, Receiver<notify::Resu
     Ok((watcher, rx))
 }
 
+/// Pre-indexed snapshot of files under the samples directory so `validate_sampler`
+/// checks every track in O(1) after a single directory traversal instead of running
+/// one recursive `glob()` per track.
+#[derive(Debug, Default)]
+pub struct SampleFileIndex {
+    entries: HashSet<String>,
+}
+
+impl SampleFileIndex {
+    pub fn scan(root: &Path) -> Self {
+        let mut entries = HashSet::new();
+        let mut stack = vec![root.to_path_buf()];
+
+        while let Some(dir) = stack.pop() {
+            let Ok(read_dir) = fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in read_dir.flatten() {
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
+                };
+                let path = entry.path();
+                if file_type.is_dir() {
+                    stack.push(path);
+                } else if file_type.is_file()
+                    && let Ok(rel) = path.strip_prefix(root)
+                {
+                    let parts: Vec<String> = rel
+                        .components()
+                        .filter_map(|c| match c {
+                            std::path::Component::Normal(s) => Some(normalize_sample_component(s)),
+                            _ => None,
+                        })
+                        .collect();
+                    for start in 0..parts.len() {
+                        entries.insert(parts[start..].join("/"));
+                    }
+                }
+            }
+        }
+
+        Self { entries }
+    }
+
+    pub fn contains(&self, file: &Path) -> bool {
+        let mut parts = Vec::new();
+        for part in file.components() {
+            match part {
+                std::path::Component::Normal(s) => parts.push(normalize_sample_component(s)),
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir
+                | std::path::Component::RootDir
+                | std::path::Component::Prefix(_) => return false,
+            }
+        }
+        if parts.is_empty() {
+            return false;
+        }
+        self.entries.contains(&parts.join("/"))
+    }
+}
+
+fn normalize_sample_component(component: &std::ffi::OsStr) -> String {
+    let raw = component.to_string_lossy();
+    if cfg!(windows) {
+        raw.to_lowercase()
+    } else {
+        raw.into_owned()
+    }
+}
+
 pub fn find_file_in_path(path: PathBuf, file: PathBuf) -> Option<PathBuf> {
     if file.components().any(|part| {
         matches!(
@@ -488,7 +559,7 @@ pub fn extract_defaults(file_type: PathTypes, path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_file_in_path, validate_file_stem};
+    use super::{SampleFileIndex, find_file_in_path, validate_file_stem};
     use std::fs;
     use std::path::PathBuf;
 
@@ -518,6 +589,13 @@ mod tests {
         assert_eq!(found.as_deref(), Some(sample.as_path()));
         assert!(find_file_in_path(base.clone(), PathBuf::from("../clip[01].wav")).is_none());
         assert!(find_file_in_path(base.clone(), sample.clone()).is_none());
+
+        let index = SampleFileIndex::scan(&base);
+        assert!(index.contains(&PathBuf::from("clip[01].wav")));
+        assert!(index.contains(&PathBuf::from("sub[a]/clip[01].wav")));
+        assert!(!index.contains(&PathBuf::from("../clip[01].wav")));
+        assert!(!index.contains(&sample));
+        assert!(!index.contains(&PathBuf::from("missing.wav")));
 
         let _ = fs::remove_dir_all(&base);
     }
