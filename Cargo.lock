@@ -2056,6 +2056,7 @@ dependencies = [
  "tokio",
  "tts",
  "which 8.0.0",
+ "widestring 1.2.1",
  "windows 0.62.2",
  "windows-args",
  "windres",

@@ -75,6 +75,14 @@ pub async fn bind_socket() -> Result<LocalSocketListener> {
     };
 
     let opts = ListenerOptions::new().name(name.clone());
+    #[cfg(windows)]
+    let opts = match super::pipe_security::pipe_security() {
+        Some(descriptor) => {
+            use interprocess::os::windows::local_socket::ListenerOptionsExt;
+            opts.security_descriptor(descriptor)
+        }
+        None => opts,
+    };
     let listener = opts.create_tokio()?;
 
     info!("Bound IPC Socket @ {:?}", name);

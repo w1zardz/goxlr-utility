@@ -17,13 +17,13 @@ use goxlr_ipc::{
     Paths, SampleFile, UpdateState, UsbProductInformation,
 };
 use goxlr_types::{DeviceType, FirmwareDetails, VersionNumber};
-use goxlr_usb::device::base::GoXLRDevice;
+use goxlr_usb::device::base::{FullGoXLRDevice, GoXLRDevice};
 use goxlr_usb::device::{find_devices, from_device, get_version};
 use goxlr_usb::{PID_GOXLR_FULL, PID_GOXLR_MINI};
 use json_patch::diff;
 use log::{debug, error, info, warn};
 use reqwest::{ClientBuilder, StatusCode};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -35,6 +35,23 @@ use xmltree::Element;
 
 const IGNORE_DEVICE_DURATION: Duration = Duration::from_secs(10);
 const APP_CHECK_INTERVAL: Duration = Duration::from_secs(30);
+
+type DeviceKey = (u8, u8, Option<String>);
+type AttachResult = (
+    DeviceKey,
+    Instant,
+    Result<(Box<dyn FullGoXLRDevice>, HardwareStatus)>,
+);
+
+/// Progressive retry delay for devices that fail initial attach (e.g. driver still waking after KVM/boot).
+fn retry_delay(failures: u32) -> Duration {
+    match failures {
+        0 | 1 => Duration::from_secs(1),
+        2 => Duration::from_secs(2),
+        3 => Duration::from_secs(5),
+        _ => IGNORE_DEVICE_DURATION,
+    }
+}
 
 // Adding a third entry has tripped enum_variant_names, I'll probably need to rename
 // RunDeviceCommand, but that'll need to be in a separate commit, for now, suppress.
@@ -119,10 +136,15 @@ pub async fn spawn_usb_handler(
     let (interface, version) = get_version();
     let mut driver_interface = DriverDetails { interface, version };
 
-    // Create the Primary Device List, and 'Ignore' list..
+    // Create the Primary Device List, and 'Ignore' list with progressive backoff..
     let mut devices: HashMap<String, Device> = HashMap::new();
     let mut devices_firmware: HashMap<String, FirmwareUpdateState> = HashMap::new();
-    let mut ignore_list = HashMap::new();
+    let mut ignore_list: HashMap<DeviceKey, (Instant, u32)> = HashMap::new();
+
+    // Run blocking USB open/handshake off the async loop so UI/IPC stay responsive on KVM reconnects.
+    let (attach_tx, mut attach_rx) = mpsc::channel::<AttachResult>(1);
+    let mut attaching = false;
+    let mut early_input: HashSet<String> = HashSet::new();
 
     let mut files = get_files(&mut file_manager, &settings).await;
     let mut daemon_status = get_daemon_status(
@@ -222,45 +244,85 @@ pub async fn spawn_usb_handler(
                     }
                 }
             }
-            () = &mut detection_sleep => {
-                let now = Instant::now();
-                ignore_list.retain(|_, expires| *expires > now);
-                if let Some(device) = find_new_device(&daemon_status, &ignore_list) {
-                    let existing_serials: Vec<String> = get_all_serials(&devices);
-                    let bus_number = device.bus_number();
-                    let address = device.address();
+            Some((key, started, attach_result)) = attach_rx.recv() => {
+                attaching = false;
+                let (bus_number, address, _) = &key;
+                match attach_result {
+                    Ok((handled_device, hardware)) => {
+                        let serial_number = hardware.serial_number.clone();
+                        match Device::new(handled_device, hardware, &settings, global_tx.clone()).await {
+                            Ok(mut device) => {
+                                settings
+                                    .set_device_profile_name(&serial_number, device.profile().name())
+                                    .await;
+                                settings
+                                    .set_device_mic_profile_name(&serial_number, device.mic_profile().name())
+                                    .await;
+                                settings.save().await;
 
-                    let mut device_identifier = None;
-                    if let Some(identifier) = device.identifier() {
-                        device_identifier = Some(identifier.clone());
-                    }
+                                if early_input.remove(&serial_number) {
+                                    let _ = device.monitor_inputs().await;
+                                }
+                                info!(
+                                    "[{}] Device attached in {:?}",
+                                    serial_number,
+                                    started.elapsed()
+                                );
+                                devices.insert(serial_number, device);
+                                ignore_list.remove(&key);
+                                change_found = true;
 
-                    match load_device(device, existing_serials, disconnect_sender.clone(), event_sender.clone(), global_tx.clone(), &settings).await {
-                        Ok(device) => {
-                            let serial = String::from(device.serial());
-
-                            devices.insert(serial.clone(), device);
-                            change_found = true;
-
-                            // Get the Driver Type and Details again as Theysecon does not show the driver
-                            // version when no device is connected..
-                            if driver_interface.version.is_none() {
-                                let (_, version) = get_version();
-                                if let Some(version) = version {
-                                    debug!("Driver Version found, updating.. {}", version);
-                                    driver_interface.version = Some(version);
+                                // Thesycon only reports driver version once a device is connected.
+                                if driver_interface.version.is_none() {
+                                    let (_, version) = get_version();
+                                    if let Some(version) = version {
+                                        debug!("Driver Version found, updating.. {}", version);
+                                        driver_interface.version = Some(version);
+                                    }
                                 }
                             }
+                            Err(e) => {
+                                early_input.clear();
+                                let failures = ignore_list.get(&key).map_or(0, |(_, f)| *f).saturating_add(1);
+                                error!(
+                                    "Couldn't initialize GoXLR on bus {} address {} (attempt {}): {}",
+                                    bus_number, address, failures, e
+                                );
+                                ignore_list.insert(key, (Instant::now() + retry_delay(failures), failures));
+                            }
                         }
-                        Err(e) => {
-                            error!(
-                                "Couldn't load potential GoXLR on bus {} address {}: {}",
-                                bus_number, address, e
-                            );
-                            ignore_list
-                                .insert((bus_number, address, device_identifier), Instant::now() + IGNORE_DEVICE_DURATION);
-                        }
-                    };
+                    }
+                    Err(e) => {
+                        early_input.clear();
+                        let failures = ignore_list.get(&key).map_or(0, |(_, f)| *f).saturating_add(1);
+                        error!(
+                            "Couldn't load potential GoXLR on bus {} address {} (attempt {}): {}",
+                            bus_number, address, failures, e
+                        );
+                        ignore_list.insert(key, (Instant::now() + retry_delay(failures), failures));
+                    }
+                }
+            },
+            () = &mut detection_sleep => {
+                let now = Instant::now();
+                ignore_list.retain(|_, (expires, failures)| *expires > now || *failures > 0 && now.duration_since(*expires) < Duration::from_secs(60));
+                if !attaching && let Some(device) = find_new_device(&daemon_status, &ignore_list) {
+                    let existing_serials: Vec<String> = get_all_serials(&devices);
+                    let key: DeviceKey = (
+                        device.bus_number(),
+                        device.address(),
+                        device.identifier().clone(),
+                    );
+                    let tx = attach_tx.clone();
+                    let d_tx = disconnect_sender.clone();
+                    let e_tx = event_sender.clone();
+                    let started = Instant::now();
+                    attaching = true;
+
+                    tokio::task::spawn_blocking(move || {
+                        let result = open_and_identify_device(device, existing_serials, d_tx, e_tx);
+                        let _ = tx.blocking_send((key, started, result));
+                    });
                 }
                 detection_sleep.as_mut().reset(tokio::time::Instant::now() + detection_duration);
             },
@@ -324,6 +386,9 @@ pub async fn spawn_usb_handler(
                     if device.needs_fast_update() {
                         update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
                     }
+                } else if attaching {
+                    debug!("Input from {} while device is attaching; deferring until ready", serial);
+                    early_input.insert(serial);
                 } else {
                     warn!("Cannot find registered device with serial: {}", serial);
                 }
@@ -842,7 +907,7 @@ async fn update_files(
 
 fn find_new_device(
     current_status: &DaemonStatus,
-    devices_to_ignore: &HashMap<(u8, u8, Option<String>), Instant>,
+    devices_to_ignore: &HashMap<DeviceKey, (Instant, u32)>,
 ) -> Option<GoXLRDevice> {
     let now = Instant::now();
 
@@ -860,7 +925,7 @@ fn find_new_device(
                 && d.hardware.usb_device.address == device.address()
         }) && !devices_to_ignore
             .iter()
-            .any(|((bus_number, address, identifier), expires)| {
+            .any(|((bus_number, address, identifier), (expires, _))| {
                 if let Some(identifier) = identifier
                     && let Some(device_identifier) = device.identifier()
                 {
@@ -882,14 +947,12 @@ fn get_all_serials(existing_devices: &HashMap<String, Device>) -> Vec<String> {
     serials
 }
 
-async fn load_device(
+fn open_and_identify_device(
     device: GoXLRDevice,
     existing_serials: Vec<String>,
     disconnect_sender: Sender<String>,
     event_sender: Sender<String>,
-    global_events: Sender<EventTriggers>,
-    settings: &SettingsHandle,
-) -> Result<Device<'_>> {
+) -> Result<(Box<dyn FullGoXLRDevice>, HardwareStatus)> {
     let device_copy = device.clone();
 
     let mut handled_device = from_device(device, disconnect_sender, event_sender, false)?;
@@ -936,21 +999,13 @@ async fn load_device(
 
     let hardware = HardwareStatus {
         versions: handled_device.get_firmware_version()?,
-        serial_number: serial_number.clone(),
+        serial_number,
         manufactured_date,
         device_type,
         colour_way,
         usb_device,
     };
-    let device = Device::new(handled_device, hardware, settings, global_events).await?;
-    settings
-        .set_device_profile_name(&serial_number, device.profile().name())
-        .await;
-    settings
-        .set_device_mic_profile_name(&serial_number, device.mic_profile().name())
-        .await;
-    settings.save().await;
-    Ok(device)
+    Ok((handled_device, hardware))
 }
 
 type FwSender = Sender<EnumMap<DeviceType, Option<FirmwareDetails>>>;

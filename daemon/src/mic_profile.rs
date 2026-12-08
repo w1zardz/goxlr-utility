@@ -1,4 +1,4 @@
-use crate::files::can_create_new_file;
+use crate::files::{can_create_new_file, validate_file_stem};
 use crate::profile::ProfileAdapter;
 use anyhow::{Context, Result, anyhow, bail};
 use byteorder::{ByteOrder, LittleEndian};
@@ -34,6 +34,7 @@ pub struct MicProfileAdapter {
 
 impl MicProfileAdapter {
     pub fn from_named(name: String, directory: &Path) -> Result<Self> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlrMicProfile"));
         if path.is_file() {
             let file = File::open(path).context("Couldn't open mic profile for reading")?;
@@ -68,16 +69,24 @@ impl MicProfileAdapter {
     }
 
     pub fn can_create_new_file(name: String, directory: &Path) -> Result<()> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlrMicProfile"));
         can_create_new_file(path)
     }
 
     pub fn save_as(&mut self, name: String, directory: &Path, overwrite: bool) -> Result<()> {
+        validate_file_stem(&name)?;
+        let path = directory.join(format!("{name}.goxlrMicProfile"));
+        if !overwrite && path.is_file() {
+            return Err(anyhow!("Profile exists, will not overwrite"));
+        }
+        self.profile.save(path)?;
         self.name = name;
-        self.save(directory, overwrite)
+        Ok(())
     }
 
     pub fn save(&mut self, directory: &Path, overwrite: bool) -> Result<()> {
+        validate_file_stem(&self.name)?;
         let name = &self.name;
         let path = directory.join(format!("{name}.goxlrMicProfile"));
         if !overwrite && path.is_file() {
@@ -89,6 +98,7 @@ impl MicProfileAdapter {
     }
 
     pub fn delete_profile(&mut self, name: String, directory: &Path) -> Result<()> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlrMicProfile"));
         if path.is_file() {
             remove_file(path)?;

@@ -41,21 +41,24 @@
   - `daemon/src/main.rs`: `#[tokio::main(worker_threads = 2)]`.
   - `daemon/src/servers/http_server.rs`: `.workers(2)` и не держать `app_data.write().await` вокруг отправки команд в `usb_tx`.
   - `launcher/src/main.rs`: `#[tokio::main(flavor = "current_thread")]`, `ProcessRefreshKind::nothing()`, проброс CLI-аргументов (`--config` и др.) при запуске `goxlr-daemon.exe`.
-- **Таймеры и diffing:**
-  - `daemon/src/primary_worker.rs`: пропускать `serde_json::to_value` + `json_patch::diff`, когда `broadcast_tx.receiver_count() == 0`; чистить истёкшие записи `ignore_list`; использовать адаптивный `update_sleep` (`50 мс` при нажатых кнопках/активном сэмплере, `250 мс` в простое).
+- **Таймеры, подключение устройств и diffing:**
+  - `daemon/src/primary_worker.rs`: открывать и идентифицировать устройство (`from_device` + USB handshake) через `tokio::task::spawn_blocking` с прогрессивным retry (`1s → 2s → 5s → 10s`) и буферизацией `early_input`, не блокируя HTTP/WS/IPC при переключении KVM; пропускать `serde_json::to_value` + `json_patch::diff`, когда `broadcast_tx.receiver_count() == 0`; чистить истёкшие записи `ignore_list`; использовать адаптивный `update_sleep` (`50 мс` при нажатых кнопках/активном сэмплере, `250 мс` в простое).
   - `daemon/src/tray/windows.rs`: одиночный таймер `250 мс` с `KillTimer`, вызов `DestroyIcon` после `Shell_NotifyIconW`, `NIM_DELETE` без декодирования PNG и `WTSUnRegisterSessionNotification` в `WM_DESTROY`.
-- **Аудио, файлы и профили (`audio/`, `daemon/`):**
+- **Аудио, файлы, снапшоты и профили (`audio/`, `profile/`, `daemon/`):**
+  - Все сохранения профилей, микрофонных профилей и `settings.json` обязаны идти через `goxlr_profile_loader::atomic::atomic_write` (уникальный `.tmp` + `sync_all()` + один атомарный `rename`, без предварительного `remove_file`), с автобэкапом `settings.json.bak` и версионными снапшотами (`daemon/src/snapshots.rs`, 20 последних копий).
+  - Валидировать имена профилей/mic-профилей/пресетов через `validate_file_stem` (без `..`/`/`/`\`), не менять `self.name` до успешного сохранения.
   - Не размещать крупные аудио-буферы (`768 КБ` и т.п.) на стеке потока — использовать `Box<[f32]>` (`cpal_record.rs`).
-  - Не переаллоцировать буферы ресемплера на каждый чанк (`cpal_playback.rs`).
+  - Не переаллоцировать буферы ресемплера на каждый чанк (`cpal_playback.rs`, использовать `as_chunks::<2>().0`).
   - В `audio/src/recorder.rs`: ограничивать float-сэмплы перед конвертацией в signed 24-bit (`to_i24`) и удалять `producer_id` через RAII `ProducerGuard` на любом выходе.
   - Не терять `restart_track` на границе `stop_sample`, EOF и во время `audio_output.flush()` (`player.rs`, баг `#273`); не паниковать через `.unwrap()` при чтении файла или закрытии WASAPI-потока.
   - Обновлять `self.encoder_states` при любой записи энкодера в железо и выставлять `state_updated = true` при удержании кнопки (`device.rs`, баг `#270` / PR `#271`).
   - В `daemon/src/files.rs`: экранировать метасимволы через `glob::Pattern::escape`, не паниковать на `.unwrap()` при обходе и блокировать `..`/абсолютные пути в `find_file_in_path`.
 
-### 3.3. Безопасность локального HTTP / WebSocket API
+### 3.3. Безопасность локального HTTP, WebSocket и IPC API
+- `daemon/src/servers/pipe_security.rs` + `ipc_server.rs`: на Windows именованный канал `\\.\pipe\goxlr.socket` обязан создаваться с SDDL `D:P(D;;GA;;;NU)(A;;GA;;;SY)(A;;GA;;;{SID})` (доступ только текущему пользователю и SYSTEM, запрет сети и других локальных аккаунтов).
 - `daemon/src/servers/http_server.rs`: проверять заголовок `Origin` на `/api/websocket`, `/api/command` и `/firmware-upload/{serial}` (разрешать отсутствие `Origin` для нативных клиентов вроде `DeskSwitch`/`goxlr-client`, `file://` для локальных Stream Deck-плагинов, точный loopback `localhost`/`127.0.0.1`/`[::1]`/`tauri.localhost`, и same-host при `0.0.0.0`; `null` и чужие домены резать `403 Forbidden`). В `websocket()` всегда завершать задачу при `None`/`Err` из `msg_stream.next()` и держать `.shutdown_timeout(2)`.
-- `daemon/src/events.rs` и `primary_worker.rs`: `SetActivatorPath` и `EventTriggers::Activate` разрешают только бинарник UI-обёртки (`goxlr-utility-ui` / `goxlr-utility-ui.exe`) без лишних аргументов — блокировка RCE через HTTP или подмену `settings.json`. Не допускать `return` из `spawn_usb_handler` на ошибке валидации команды (`RecoverDefaults`).
-- `/firmware-upload/{serial}`: валидировать `serial` (только ASCII буквы/цифры/`-`/`_`, без path traversal `..`/`/`/`\`), ограничивать размер файла (`64 МБ`) и удалять временный файл при ошибке записи/переполнении.
+- `daemon/src/events.rs` и `primary_worker.rs`: `SetActivatorPath` и `EventTriggers::Activate` разрешают только бинарник UI-обёртки (`goxlr-utility-ui` / `goxlr-utility-ui.exe`, разбор имени через `rsplit(['/', '\\'])`) без лишних аргументов — блокировка RCE через HTTP или подмену `settings.json`. Не допускать `return` из `spawn_usb_handler` на ошибке валидации команды (`RecoverDefaults`).
+- `/firmware-upload/{serial}` и `firmware_update.rs`: валидировать `serial` (только ASCII буквы/цифры/`-`/`_`, без path traversal `..`/`/`/`\`), ограничивать размер файла (`64 МБ`), удалять временный файл при ошибке записи/переполнении и всегда требовать явное подтверждение (`UpdateState::Pause`) для пользовательского локального файла прошивки (если не `force`).
 - `/files/samples/{sample}`: обрабатывать ошибки `fs::read` без `.unwrap()`.
 
 ### 3.4. Кроссплатформенный CI (Rust 1.100+)

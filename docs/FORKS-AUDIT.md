@@ -28,7 +28,7 @@ These forks contain substantial Rust daemon, USB/TUSBAudio, audio, security, CI,
   - `ef27fa9a58`: Atomic file writes (`profile/src/atomic.rs`), `settings.json.bak` recovery, `to_i24` peak clamping + RAII `ProducerGuard` in `audio/src/recorder.rs`.
   - `bf31ddadf2`: Escaped glob patterns in `daemon/src/files.rs`, release-mode USB response length checks, non-panicking profile colour/enum parsers.
   - `ba1499e1e7` / `2669268a63` / `fcdce75b1e`: Non-blocking device attach, Windows named-pipe SDDL restricted to current user, firmware CRC pre-upload check (`d548d5cd25`).
-- **Action taken in `w1zardz/goxlr-utility`:** Ported the high-impact daemon/USB/HTTP/WS/recorder/files/EQ/mic-backup fixes cleanly while preserving full `goxlr-utility-ui.exe` and `MSI DeskSwitch` compatibility. Candidate for future round: Windows named-pipe SDDL (`pipe_security.rs`) and atomic profile/settings saves (`atomic.rs`).
+- **Action taken in `w1zardz/goxlr-utility`:** Ported all high-impact daemon/USB/HTTP/WS/IPC/recorder/files/EQ/mic-backup fixes cleanly (including atomic writes, `settings.json.bak` auto-recovery, Windows named-pipe SDDL, non-blocking `spawn_blocking` attach + progressive retry + early-input buffering, profile name traversal protection, and user-file firmware confirmation) while preserving full `goxlr-utility-ui.exe` and `MSI DeskSwitch` compatibility.
 
 ### 2. [`laforetbrut/goxlr-utility`](https://github.com/laforetbrut/goxlr-utility) (★3, `main`: `+3/-3`, `4` files, pushed `2026-06-12`)
 - **Focus:** Targeted, high-impact Windows fix — explains why it is the highest-starred fork.
@@ -63,7 +63,7 @@ These forks contain substantial Rust daemon, USB/TUSBAudio, audio, security, CI,
   - CLI **Mic Lab** (`goxlr-client microphone level-test`) measuring P10 noise floor, median, P95 speech peak, dynamic range, and near-clipping samples.
   - **Versioned profile snapshots** (`daemon/src/snapshots.rs`, retaining last 20 copies before load/save/delete).
   - **Startup diagnostic report** (`daemon/src/diagnostics.rs`) saved to log directory on fatal startup error.
-- **Status:** Watchlisted; clean candidate features for future ergonomics pass.
+- **Action taken in `w1zardz/goxlr-utility`:** **Ported** CLI **Mic Lab** (`goxlr-client microphone level-test` with gain & gate recommendations), **versioned profile/mic-profile snapshots** (`daemon/src/snapshots.rs`), and **startup diagnostic reports** (`daemon/src/diagnostics.rs`).
 
 ### 7. [`kajusnau/goxlr-utility`](https://github.com/kajusnau/goxlr-utility) (`feat/lighting-off-on-sleep-shutdown`: `+2/-0`, `11` files, pushed `2026-09-30`)
 - **Focus:** Clean, minimal 2-commit feature (`1ebcde32f6`) adding `lighting_off_on_sleep` and `lighting_off_on_shutdown` device settings + CLI commands + UI toggle.

@@ -5,7 +5,6 @@ use crate::primary_worker::DeviceStateChange;
 use crate::{SettingsHandle, Shutdown};
 use goxlr_ipc::{HttpSettings, PathTypes};
 use log::{debug, warn};
-use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -256,8 +255,7 @@ pub(crate) fn is_allowed_activator(raw: &str) -> bool {
         return false;
     }
 
-    let path = Path::new(unquoted);
-    let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
+    let Some(file_name) = unquoted.rsplit(['/', '\\']).next() else {
         return false;
     };
 
