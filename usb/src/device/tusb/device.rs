@@ -11,13 +11,12 @@ use byteorder::{ByteOrder, LittleEndian};
 use goxlr_types::{DriverInterface, VersionNumber};
 use log::{debug, error, warn};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self as std_mpsc, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::sleep;
-use std::time::{Duration, Instant};
-use tokio::sync::mpsc;
+use std::time::Duration;
 use tokio::sync::mpsc::Sender;
-use tokio::sync::mpsc::error::TryRecvError;
 
 pub struct TUSBAudioGoXLR {
     // Basic Device Information..
@@ -62,47 +61,28 @@ impl TUSBAudioGoXLR {
     }
 
     fn await_data(&mut self) -> bool {
-        // This is probably not the smartest way of doing this, but attempting to use a tokio future
-        // against block_on can cause some weird runtime issues, and never resolve. Given that we
-        // know a read event will return incredibly quickly, we can slap a loop in to wait for the
-        // data.
-
-        let timeout = Instant::now() + Duration::from_secs(1);
-        loop {
-            if Instant::now() > timeout {
-                // We've hit a timeout, don't infinite loop, instead throw as error.
+        let receiver = self
+            .event_receivers
+            .data_read
+            .get_mut()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match receiver.recv_timeout(Duration::from_secs(1)) {
+            Ok(result) => result,
+            Err(RecvTimeoutError::Timeout) => {
                 warn!("Timeout Awaiting Response..");
-                return false;
+                false
             }
-
-            let result = self.event_receivers.data_read.try_recv();
-            match result {
-                Ok(result) => break result,
-                Err(TryRecvError::Disconnected) => {
-                    warn!("Channel has been Disconnected");
-                    break false;
-                }
-                Err(_) => continue,
+            Err(RecvTimeoutError::Disconnected) => {
+                warn!("Channel has been Disconnected");
+                false
             }
         }
     }
 
-    pub fn await_ready(mut receiver: tokio::sync::oneshot::Receiver<bool>) -> bool {
-        let timeout = Instant::now() + Duration::from_secs(1);
-        loop {
-            thread::sleep(Duration::from_millis(5));
-            if Instant::now() > timeout {
-                // We've hit a timeout, don't infinite loop, instead throw as error.
-                return false;
-            }
-
-            let result = receiver.try_recv();
-            match result {
-                Ok(result) => break result,
-                Err(tokio::sync::oneshot::error::TryRecvError::Closed) => break false,
-                Err(_) => continue,
-            }
-        }
+    pub fn await_ready(receiver: std_mpsc::Receiver<bool>) -> bool {
+        receiver
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap_or(false)
     }
 }
 
@@ -129,11 +109,11 @@ impl AttachGoXLR for TUSBAudioGoXLR {
         let handle = DeviceHandle::from_device(device)?;
 
         // Spawn the Event handler thread..
-        let (data_sender, data_receiver) = mpsc::channel(1);
+        let (data_sender, data_receiver) = std_mpsc::sync_channel(1);
 
         // In this case, we spawn a thread to manage windows events..
         let event_receivers = EventChannelReceiver {
-            data_read: data_receiver,
+            data_read: Mutex::new(data_receiver),
         };
 
         let mut goxlr = Box::new(Self {
@@ -151,7 +131,7 @@ impl AttachGoXLR for TUSBAudioGoXLR {
             stopped: Arc::new(AtomicBool::new(false)),
         });
 
-        let (ready_sender, ready_recv) = tokio::sync::oneshot::channel();
+        let (ready_sender, ready_recv) = std_mpsc::sync_channel(1);
 
         // Spawn an event loop for this handle..
         let thread_event_sender = goxlr.event_sender.clone();
@@ -200,6 +180,7 @@ impl AttachGoXLR for TUSBAudioGoXLR {
 
         // Wait for the response event, then read..
         if !goxlr.await_data() {
+            goxlr.stopped.store(true, Ordering::Relaxed);
             bail!("Error received from Event Handler..");
         }
 
@@ -262,6 +243,14 @@ impl ExecutableGoXLR for TUSBAudioGoXLR {
         LittleEndian::write_u16(&mut full_request[4..6], body.len() as u16);
         LittleEndian::write_u16(&mut full_request[6..8], command_index);
         full_request.extend(body);
+
+        // Drain any stale response flag left over from a previous timed-out transfer.
+        let receiver = self
+            .event_receivers
+            .data_read
+            .get_mut()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        while receiver.try_recv().is_ok() {}
 
         if let Err(error) = self.write_control(2, 0, 0, &full_request) {
             if error.to_string() == "TSTATUS_INVALID_HANDLE" {
@@ -375,4 +364,30 @@ pub fn find_devices() -> Vec<GoXLRDevice> {
 
 pub fn get_interface_version() -> (DriverInterface, Option<VersionNumber>) {
     (DriverInterface::TUSB, get_version())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TUSBAudioGoXLR;
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn await_ready_wakes_immediately_without_polling_delay() {
+        let (tx, rx) = mpsc::sync_channel(1);
+        let start = Instant::now();
+        thread::spawn(move || {
+            let _ = tx.send(true);
+        });
+        assert!(TUSBAudioGoXLR::await_ready(rx));
+        assert!(start.elapsed() < Duration::from_millis(250));
+    }
+
+    #[test]
+    fn await_ready_returns_false_when_sender_dropped() {
+        let (tx, rx) = mpsc::sync_channel::<bool>(1);
+        drop(tx);
+        assert!(!TUSBAudioGoXLR::await_ready(rx));
+    }
 }

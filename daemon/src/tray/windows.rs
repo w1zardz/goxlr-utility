@@ -16,7 +16,7 @@ use windows::Win32::Foundation::{
 use windows::Win32::Graphics::Gdi::HBRUSH;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::RemoteDesktop::{
-    NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification,
+    NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
 };
 use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
 use windows::Win32::UI::Shell::{
@@ -25,11 +25,11 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CREATESTRUCTW, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, CreateIcon, CreatePopupMenu,
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWLP_USERDATA, GetMessageW,
-    GetWindowLongPtrW, HICON, HMENU, MENUINFO, MF_POPUP, MF_SEPARATOR, MF_STRING,
-    MIM_APPLYTOSUBMENUS, MIM_STYLE, MNS_NOTIFYBYPOS, RegisterClassW, RegisterWindowMessageW,
-    SetMenuInfo, SetTimer, SetWindowLongPtrW, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WM_CREATE, WM_NCDESTROY, WM_USER, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyWindow, DispatchMessageW, GWLP_USERDATA,
+    GetMessageW, GetWindowLongPtrW, HICON, HMENU, KillTimer, MENUINFO, MF_POPUP, MF_SEPARATOR,
+    MF_STRING, MIM_APPLYTOSUBMENUS, MIM_STYLE, MNS_NOTIFYBYPOS, RegisterClassW,
+    RegisterWindowMessageW, SetMenuInfo, SetTimer, SetWindowLongPtrW, TranslateMessage,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WM_CREATE, WM_NCDESTROY, WM_USER, WNDCLASSW,
 };
 use windows::core::w;
 
@@ -95,10 +95,9 @@ fn run_loop(msg_window: HWND, state: DaemonState) {
     // than GetMessageW, then use WaitForSingleObject with a timeout to keep the loop looping.
 
     debug!("Running Main Window Loop");
-    // Turns out, WaitForSingleObject doesn't work for window HWNDs..
+    // Use a single repeating 250ms timer to observe shutdown_blocking without 50Hz wakeups.
     unsafe {
-        // Send a message to the window to be be processed 20ms after we hit here..
-        SetTimer(Some(msg_window), 120, 20, None);
+        SetTimer(Some(msg_window), 120, 250, None);
         loop {
             let mut msg = mem::MaybeUninit::uninit();
             if GetMessageW(msg.as_mut_ptr(), Some(msg_window), 0, 0) != FALSE {
@@ -111,12 +110,10 @@ fn run_loop(msg_window: HWND, state: DaemonState) {
             // Check to see if we've reached Shutdown Stage 2..
             if state.shutdown_blocking.load(Ordering::Relaxed) {
                 debug!("Shutdown Phase 2 active, destroy the window.");
+                let _ = KillTimer(Some(msg_window), 120);
                 let _ = DestroyWindow(msg_window);
                 break;
             }
-
-            // This will trigger a return of GetMessageW in theory..
-            SetTimer(Some(msg_window), 120, 20, None);
         }
     }
     debug!("Primary Loop Ended");
@@ -249,18 +246,25 @@ impl GoXLRWindowProc {
             return;
         }
         debug!("Destroying Tray Icon");
-        self.spawn_tray(hwnd, NIM_DELETE);
+        let tray = get_notification_struct(hwnd);
+        unsafe {
+            if Shell_NotifyIconW(NIM_DELETE, &tray) == FALSE {
+                error!("Unable to Remove Tray Icon");
+            }
+        }
     }
 
     fn spawn_tray(&self, hwnd: HWND, action: NOTIFY_ICON_MESSAGE) {
         debug!("Creating Tray Handler");
-        if let Some(mut tray) = self.create_tray(hwnd) {
-            let tray = &mut tray as *mut NOTIFYICONDATAW;
-
+        if let Some(tray) = self.create_tray(hwnd) {
+            let icon = tray.hIcon;
             unsafe {
                 debug!("Performing Tray Action");
-                if Shell_NotifyIconW(action, tray) == FALSE {
+                if Shell_NotifyIconW(action, &tray) == FALSE {
                     error!("Unable to Load Tray Icon");
+                }
+                if !icon.is_invalid() {
+                    let _ = DestroyIcon(icon);
                 }
             }
         }
@@ -372,6 +376,9 @@ impl WindowProc for GoXLRWindowProc {
             WM_DESTROY => {
                 debug!("Windows Destroyed, killing Tray Icon");
                 self.destroy_icon(hwnd);
+                unsafe {
+                    let _ = WTSUnRegisterSessionNotification(hwnd);
+                }
             }
 
             // Window Handler
