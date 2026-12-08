@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T19:10:22Z",
+  "generated_at": "2026-12-08T19:28:15Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -144,9 +144,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 1,
+      "ahead_by": 2,
       "behind_by": 0,
-      "pushed_at": "2026-12-08T18:57:29Z"
+      "pushed_at": "2026-12-08T19:11:50Z"
     }
   },
   "active_forks": [
@@ -183,6 +183,9 @@
           "date": "2026-12-05T22:42:07Z",
           "message": "Split this Mac's notes out of the public notes"
         }
+      ],
+      "ahead_branches": [
+        "local-changes(+38)"
       ]
     },
     {
@@ -213,6 +216,9 @@
           "date": "2026-11-29T00:37:24Z",
           "message": "fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor"
         }
+      ],
+      "ahead_branches": [
+        "main(+4)"
       ]
     },
     {
@@ -248,21 +254,116 @@
           "date": "2026-11-22T16:25:10Z",
           "message": "Document the macOS audio incident and add regression tools"
         }
+      ],
+      "ahead_branches": [
+        "macos-virtual-audio(+53)"
+      ]
+    },
+    {
+      "repo": "7ejal/goxlr-utility",
+      "url": "https://github.com/7ejal/goxlr-utility",
+      "branch": "codex/native-mic-eq",
+      "pushed_at": "2026-11-21T00:54:53Z",
+      "ahead_by": 36,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "a1e1b8a",
+          "date": "2026-11-19T10:09:30Z",
+          "message": "Mark 909 live-control validation stage explicitly"
+        },
+        {
+          "sha": "d3a6d58",
+          "date": "2026-11-20T17:48:48Z",
+          "message": "Extend native processing tools and prepare validated 910 ARM diagnostics"
+        },
+        {
+          "sha": "951d24a",
+          "date": "2026-11-20T17:53:05Z",
+          "message": "Decode original gate descriptors without enabling unverified controls"
+        },
+        {
+          "sha": "8dfa0fd",
+          "date": "2026-11-21T00:47:55Z",
+          "message": "Validate 910 hardware and enable measured native dynamics with persistence"
+        },
+        {
+          "sha": "26b93d3",
+          "date": "2026-11-21T00:54:53Z",
+          "message": "Guard profile persistence test against uncached live compressor settings"
+        }
+      ],
+      "ahead_branches": [
+        "codex/mic-eq-bandwidth(+14)",
+        "codex/native-mic-eq(+36)",
+        "feat/headphone-eq-control-bridge(+13)"
+      ]
+    },
+    {
+      "repo": "Yolo-TM/goxlr-utility",
+      "url": "https://github.com/Yolo-TM/goxlr-utility",
+      "branch": "feature/fader-paging",
+      "pushed_at": "2026-11-20T19:41:26Z",
+      "ahead_by": 16,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "398f13d",
+          "date": "2026-11-20T18:11:01Z",
+          "message": "CI: pin Windows jobs to Rust 1.93.0 (tolk-sys breaks on the new cargo build layout)"
+        },
+        {
+          "sha": "61f246a",
+          "date": "2026-11-20T18:24:14Z",
+          "message": "CI: install rustfmt on the pinned Windows toolchain"
+        },
+        {
+          "sha": "954d939",
+          "date": "2026-11-20T19:19:01Z",
+          "message": "Fader Paging: show the assigned channel name on the fader screen"
+        },
+        {
+          "sha": "c1856e7",
+          "date": "2026-11-20T19:30:37Z",
+          "message": "Add Sampler Pad Actions (sampler-actions.json)"
+        },
+        {
+          "sha": "aa2d8b0",
+          "date": "2026-11-20T19:31:45Z",
+          "message": "Bump Web Content to goxlr-ui 51ae7e4 (Pad Actions, channel names on fader screens)"
+        }
+      ],
+      "ahead_branches": [
+        "faderpaging(+2)",
+        "feature/fader-paging(+16)"
+      ]
+    },
+    {
+      "repo": "Crosant/goxlr-utility",
+      "url": "https://github.com/Crosant/goxlr-utility",
+      "branch": "fix/macos-coreaudio-device-detection",
+      "pushed_at": "2026-11-19T21:33:12Z",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "6d7f1eb",
+          "date": "2026-11-19T21:33:11Z",
+          "message": "Fix GoXLR detection for aggregate devices on macOS 26+"
+        }
+      ],
+      "ahead_branches": [
+        "fix/macos-coreaudio-device-detection(+1)"
       ]
     },
     {
       "repo": "timmo001/goxlr-utility",
       "url": "https://github.com/timmo001/goxlr-utility",
-      "branch": "main",
+      "branch": "dependabot/cargo/zip-2.3.0",
       "pushed_at": "2026-11-04T04:00:29Z",
-      "ahead_by": 6,
+      "ahead_by": 7,
       "behind_by": 127,
       "recent_commits": [
-        {
-          "sha": "6608e79",
-          "date": "2025-01-12T14:46:30Z",
-          "message": "Create the desktop file"
-        },
         {
           "sha": "6747ee2",
           "date": "2025-01-12T14:46:38Z",
@@ -282,7 +383,16 @@
           "sha": "f756dbf",
           "date": "2025-04-19T14:00:35Z",
           "message": "Merge branch 'GoXLR-on-Linux:main' into main"
+        },
+        {
+          "sha": "19ae7f8",
+          "date": "2026-11-04T04:00:28Z",
+          "message": "Bump zip from 2.1.5 to 2.3.0"
         }
+      ],
+      "ahead_branches": [
+        "dependabot/cargo/zip-2.3.0(+7)",
+        "main(+6)"
       ]
     },
     {
@@ -318,6 +428,32 @@
           "date": "2026-11-04T03:46:17Z",
           "message": "Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests"
         }
+      ],
+      "ahead_branches": [
+        "main(+15)"
+      ]
+    },
+    {
+      "repo": "AnthonyFuller/goxlr-utility",
+      "url": "https://github.com/AnthonyFuller/goxlr-utility",
+      "branch": "fix/stale-encoder-states",
+      "pushed_at": "2026-10-26T13:55:34Z",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "2945b3c",
+          "date": "2026-10-26T13:47:47Z",
+          "message": "Always update encoder states when setting an encoder value"
+        },
+        {
+          "sha": "c093f2c",
+          "date": "2026-10-26T13:54:46Z",
+          "message": "Fix UI state not updating when a fader button is held"
+        }
+      ],
+      "ahead_branches": [
+        "fix/stale-encoder-states(+2)"
       ]
     },
     {
@@ -348,6 +484,10 @@
           "date": "2026-10-22T17:04:04Z",
           "message": "Merge pull request #1 from DennisBauer97/claude/jolly-allen-ukq8np"
         }
+      ],
+      "ahead_branches": [
+        "claude/jolly-allen-ukq8np(+3)",
+        "main(+4)"
       ]
     },
     {
@@ -383,6 +523,10 @@
           "date": "2026-10-22T03:49:18Z",
           "message": "Merge pull request #8 from powange/release/without-macos"
         }
+      ],
+      "ahead_branches": [
+        "feature/goxlr-desk(+99)",
+        "main(+102)"
       ]
     },
     {
@@ -418,12 +562,102 @@
           "date": "2026-10-17T20:49:29Z",
           "message": "."
         }
+      ],
+      "ahead_branches": [
+        "analysis-platform-web-removal-impact-8718044870257762702(+15)",
+        "feature/instant-jump-fader-takeover-15597246896133552873(+20)",
+        "feature/mic-profile-header-dropdown-12618736764349874775(+6)",
+        "feature/shutdown-leds-off-and-home-customization-5333668615676696761(+2)",
+        "fix/app-only-launch-and-auto-release-16912279795770165761(+39)",
+        "fix-compilation-and-instant-jump-7855580738259871241(+27)",
+        "fix-profile-example-loading-355694905627740999(+46)",
+        "jules-13832765027952929632-44bfec2f(+37)",
+        "jules-14212397589089549152-abac4f86(+12)",
+        "jules-routing-top-left-gear-modal-13665216934852732914(+51)",
+        "main(+56)",
+        "win-installer-fix-and-declutter-14512286181602657526(+15)"
+      ]
+    },
+    {
+      "repo": "xThePumaZ/goxlr-utility",
+      "url": "https://github.com/xThePumaZ/goxlr-utility",
+      "branch": "macos_26_fix",
+      "pushed_at": "2026-10-03T08:14:44Z",
+      "ahead_by": 4,
+      "behind_by": 32,
+      "recent_commits": [
+        {
+          "sha": "99c3aee",
+          "date": "2025-12-12T20:35:44Z",
+          "message": "Fixed Building Error under macos 26 Tahoe"
+        },
+        {
+          "sha": "f7848b1",
+          "date": "2025-12-12T20:36:30Z",
+          "message": "Fixed and refactored get_goxlr_devices to work again under macos 26"
+        },
+        {
+          "sha": "7a75914",
+          "date": "2025-12-12T21:10:03Z",
+          "message": "Increased Version 1.2.4"
+        },
+        {
+          "sha": "7c4ddb8",
+          "date": "2025-12-15T17:45:17Z",
+          "message": "Fixed recursion which would occur due to adding goxlr devices in create_devices"
+        }
+      ],
+      "ahead_branches": [
+        "macos_26_fix(+4)",
+        "macos-fix(+1)"
+      ]
+    },
+    {
+      "repo": "kajusnau/goxlr-utility",
+      "url": "https://github.com/kajusnau/goxlr-utility",
+      "branch": "feat/lighting-off-on-sleep-shutdown",
+      "pushed_at": "2026-09-30T12:00:06Z",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "1ebcde3",
+          "date": "2026-09-30T10:13:02Z",
+          "message": "feat: add options to turn off lighting on sleep and shutdown"
+        },
+        {
+          "sha": "7aee914",
+          "date": "2026-09-30T10:23:35Z",
+          "message": "chore: update web content to 02a529d"
+        }
+      ],
+      "ahead_branches": [
+        "feat/lighting-off-on-sleep-shutdown(+2)"
+      ]
+    },
+    {
+      "repo": "parzival-space/goxlr-utility",
+      "url": "https://github.com/parzival-space/goxlr-utility",
+      "branch": "feature/winget-release-pipeline",
+      "pushed_at": "2026-09-18T18:49:11Z",
+      "ahead_by": 1,
+      "behind_by": 629,
+      "recent_commits": [
+        {
+          "sha": "cc684b8",
+          "date": "2024-01-07T12:16:44Z",
+          "message": "added winget publish pipeline"
+        }
+      ],
+      "ahead_branches": [
+        "feature/winget-release-pipeline(+1)",
+        "firmware-update-workaround(+1)"
       ]
     },
     {
       "repo": "wiifhub/goxlr-utility",
       "url": "https://github.com/wiifhub/goxlr-utility",
-      "branch": "main",
+      "branch": "codex/utility-plus-v3-hardware-preview",
       "pushed_at": "2026-09-03T01:44:55Z",
       "ahead_by": 4,
       "behind_by": 3,
@@ -448,6 +682,39 @@
           "date": "2026-09-03T01:43:22Z",
           "message": "Consolidate UI source into utility repository"
         }
+      ],
+      "ahead_branches": [
+        "codex/utility-plus-v1(+1)",
+        "codex/utility-plus-v2-ui(+2)",
+        "codex/utility-plus-v3-hardware-preview(+4)"
+      ]
+    },
+    {
+      "repo": "DavidIlie/goxlr-utility",
+      "url": "https://github.com/DavidIlie/goxlr-utility",
+      "branch": "fix/macos-tray-menu-item-panic",
+      "pushed_at": "2026-07-27T23:24:33Z",
+      "ahead_by": 3,
+      "behind_by": 14,
+      "recent_commits": [
+        {
+          "sha": "7dac600",
+          "date": "2026-02-06T13:51:11Z",
+          "message": "Fix macOS tray panic: move menu_item out of NSApplicationDelegate impl"
+        },
+        {
+          "sha": "8bb9fa0",
+          "date": "2026-07-20T16:11:51Z",
+          "message": "Add macOS tray mixer controls"
+        },
+        {
+          "sha": "5d89a64",
+          "date": "2026-07-27T23:24:30Z",
+          "message": "Improve macOS tray device handling"
+        }
+      ],
+      "ahead_branches": [
+        "fix/macos-tray-menu-item-panic(+3)"
       ]
     },
     {
@@ -483,6 +750,28 @@
           "date": "2026-07-24T16:44:08Z",
           "message": "ci: add Windows build workflow"
         }
+      ],
+      "ahead_branches": [
+        "gopoteto(+19)",
+        "main(+21)"
+      ]
+    },
+    {
+      "repo": "takashiski/goxlr-utility",
+      "url": "https://github.com/takashiski/goxlr-utility",
+      "branch": "fix-windows-status",
+      "pushed_at": "2026-07-08T03:37:30Z",
+      "ahead_by": 1,
+      "behind_by": 3,
+      "recent_commits": [
+        {
+          "sha": "de7b504",
+          "date": "2026-07-08T03:37:12Z",
+          "message": "仮修正第2段"
+        }
+      ],
+      "ahead_branches": [
+        "fix-windows-status(+1)"
       ]
     },
     {
@@ -508,6 +797,88 @@
           "date": "2026-06-12T01:15:11Z",
           "message": "Fix release builds"
         }
+      ],
+      "ahead_branches": [
+        "main(+3)"
+      ]
+    },
+    {
+      "repo": "AZIIZALOYIBI/goxlr-utility",
+      "url": "https://github.com/AZIIZALOYIBI/goxlr-utility",
+      "branch": "claude/develop-high-fidelity-music",
+      "pushed_at": "2026-04-18T22:43:26Z",
+      "ahead_by": 6,
+      "behind_by": 768,
+      "recent_commits": [
+        {
+          "sha": "d45e658",
+          "date": "2026-04-18T22:10:34Z",
+          "message": "Merge pull request #1 from AZIIZALOYIBI/claude/set-strong-settings-for-singing"
+        },
+        {
+          "sha": "1a6f1ab",
+          "date": "2026-04-18T22:22:24Z",
+          "message": "Create singing profile binary installer"
+        },
+        {
+          "sha": "666c70f",
+          "date": "2026-04-18T22:25:48Z",
+          "message": "Add files via upload"
+        },
+        {
+          "sha": "617e3b7",
+          "date": "2026-04-18T22:36:22Z",
+          "message": "Add professional high-fidelity singing profiles with enhanced settings"
+        },
+        {
+          "sha": "8938fb0",
+          "date": "2026-04-18T22:36:58Z",
+          "message": "Fix C installer string escaping and verify compilation"
+        }
+      ],
+      "ahead_branches": [
+        "claude/develop-high-fidelity-music(+6)",
+        "claude/set-strong-settings-for-singing(+1)",
+        "main(+5)",
+        "patch-1(+1)"
+      ]
+    },
+    {
+      "repo": "sergiogallegos/macxlr",
+      "url": "https://github.com/sergiogallegos/macxlr",
+      "branch": "main",
+      "pushed_at": "2026-04-06T05:20:31Z",
+      "ahead_by": 8,
+      "behind_by": 10,
+      "recent_commits": [
+        {
+          "sha": "b700915",
+          "date": "2026-04-06T04:35:10Z",
+          "message": "Add native macOS desktop app bundle"
+        },
+        {
+          "sha": "7ca26c6",
+          "date": "2026-04-06T04:42:48Z",
+          "message": "Polish Mac desktop app startup and docs"
+        },
+        {
+          "sha": "866d6d0",
+          "date": "2026-04-06T04:59:23Z",
+          "message": "Add macOS desktop distribution tooling"
+        },
+        {
+          "sha": "2f8369f",
+          "date": "2026-04-06T05:05:12Z",
+          "message": "Format Rust sources"
+        },
+        {
+          "sha": "94e6c97",
+          "date": "2026-04-06T05:19:25Z",
+          "message": "Fix MacXLR desktop daemon startup"
+        }
+      ],
+      "ahead_branches": [
+        "main(+8)"
       ]
     }
   ],
@@ -893,7 +1264,7 @@
     {
       "repo": "sg448/goxlr-utility",
       "category": "competitor_fork",
-      "notes": "Active sampler & macOS fixes fork",
+      "notes": "Active sampler, Prism TTS & macOS fixes fork",
       "url": "https://github.com/sg448/goxlr-utility",
       "stars": 0,
       "open_issues": 0,
@@ -914,6 +1285,195 @@
           "sha": "d440a4f",
           "date": "2026-12-05T06:30:56Z",
           "message": "Correct why this Mac records without the microphone step"
+        }
+      ]
+    },
+    {
+      "repo": "laforetbrut/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Windows TUSBAudio warm-restart fix (skip audio init when running)",
+      "url": "https://github.com/laforetbrut/goxlr-utility",
+      "stars": 3,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-06-12T01:36:57Z",
+      "recent_commits": [
+        {
+          "sha": "bb26c77",
+          "date": "2026-06-12T01:15:11Z",
+          "message": "Fix release builds"
+        },
+        {
+          "sha": "820203c",
+          "date": "2026-06-12T00:57:04Z",
+          "message": "Bumped Version to 1.2.5"
+        },
+        {
+          "sha": "1b938bb",
+          "date": "2026-06-12T00:57:03Z",
+          "message": "Skip audio init when the GoXLR is already running"
+        }
+      ]
+    },
+    {
+      "repo": "7ejal/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Native ARM DSP mic EQ/dynamics research, headphone EQ lab, Windows CI Tolk fix",
+      "url": "https://github.com/7ejal/goxlr-utility",
+      "stars": 0,
+      "open_issues": 3,
+      "language": null,
+      "pushed_at": "2026-11-21T00:54:53Z",
+      "recent_commits": [
+        {
+          "sha": "49ab4e4",
+          "date": "2026-09-18T16:44:02Z",
+          "message": "Merge pull request #269 from RytisLT/fix-loop-gap"
+        },
+        {
+          "sha": "24bac5c",
+          "date": "2026-09-08T19:57:08Z",
+          "message": "Fix clippy"
+        },
+        {
+          "sha": "6087388",
+          "date": "2026-09-08T16:29:34Z",
+          "message": "Fix loop playback gap"
+        }
+      ]
+    },
+    {
+      "repo": "Yolo-TM/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Fader paging, sampler pad actions, Nix flake & Windows CI fixes",
+      "url": "https://github.com/Yolo-TM/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-11-20T19:41:26Z",
+      "recent_commits": [
+        {
+          "sha": "49ab4e4",
+          "date": "2026-09-18T16:44:02Z",
+          "message": "Merge pull request #269 from RytisLT/fix-loop-gap"
+        },
+        {
+          "sha": "24bac5c",
+          "date": "2026-09-08T19:57:08Z",
+          "message": "Fix clippy"
+        },
+        {
+          "sha": "6087388",
+          "date": "2026-09-08T16:29:34Z",
+          "message": "Fix loop playback gap"
+        }
+      ]
+    },
+    {
+      "repo": "wiifhub/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Mic Lab level-test CLI, versioned profile snapshots & startup diagnostics",
+      "url": "https://github.com/wiifhub/goxlr-utility",
+      "stars": 1,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-09-03T01:44:55Z",
+      "recent_commits": [
+        {
+          "sha": "e742b15",
+          "date": "2026-09-03T01:43:22Z",
+          "message": "Consolidate UI source into utility repository"
+        },
+        {
+          "sha": "dce5fd3",
+          "date": "2026-09-03T00:58:09Z",
+          "message": "Fix embedded hardware preview layout"
+        },
+        {
+          "sha": "32bf374",
+          "date": "2026-09-02T23:42:38Z",
+          "message": "Bundle responsive broadcast console UI"
+        }
+      ]
+    },
+    {
+      "repo": "kajusnau/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Turn off GoXLR lighting on sleep and shutdown",
+      "url": "https://github.com/kajusnau/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": null,
+      "pushed_at": "2026-09-30T12:00:06Z",
+      "recent_commits": [
+        {
+          "sha": "49ab4e4",
+          "date": "2026-09-18T16:44:02Z",
+          "message": "Merge pull request #269 from RytisLT/fix-loop-gap"
+        },
+        {
+          "sha": "24bac5c",
+          "date": "2026-09-08T19:57:08Z",
+          "message": "Fix clippy"
+        },
+        {
+          "sha": "6087388",
+          "date": "2026-09-08T16:29:34Z",
+          "message": "Fix loop playback gap"
+        }
+      ]
+    },
+    {
+      "repo": "Jefedi/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "GoXLR to Voicemeeter Potato bridge (gopoteto)",
+      "url": "https://github.com/Jefedi/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": "Rust",
+      "pushed_at": "2026-07-24T17:13:39Z",
+      "recent_commits": [
+        {
+          "sha": "6fa8e48",
+          "date": "2026-07-24T16:44:08Z",
+          "message": "ci: add Windows build workflow"
+        },
+        {
+          "sha": "9e6e59a",
+          "date": "2026-07-24T16:34:21Z",
+          "message": "Merge pull request #1 from Jefedi/gopoteto"
+        },
+        {
+          "sha": "8890006",
+          "date": "2026-07-20T18:12:04Z",
+          "message": "test: prove vm_state refresh happens during the command flood, not after"
+        }
+      ]
+    },
+    {
+      "repo": "takashiski/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Windows suspend/resume power notifications in tray",
+      "url": "https://github.com/takashiski/goxlr-utility",
+      "stars": 0,
+      "open_issues": 0,
+      "language": null,
+      "pushed_at": "2026-07-08T03:37:30Z",
+      "recent_commits": [
+        {
+          "sha": "426f300",
+          "date": "2026-06-08T04:24:19Z",
+          "message": "Merge pull request #259 from KindarConrath/sampler-bank-switch"
+        },
+        {
+          "sha": "f013538",
+          "date": "2026-06-08T03:41:49Z",
+          "message": "cargo fmt"
+        },
+        {
+          "sha": "264264a",
+          "date": "2026-06-08T03:19:52Z",
+          "message": "change SetActiveSamplerBank to SetActiveBank"
         }
       ]
     },

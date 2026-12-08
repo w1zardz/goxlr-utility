@@ -1,16 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-08T19:10:22Z`
+Updated (UTC): `2026-12-08T19:28:15Z`
 
 ## Changes Since Previous Run
 
-- Initial ecosystem baseline captured.
+- No new commits, releases, issues, PRs, or driver/firmware updates detected.
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `49ab4e4`, 2026-09-18T16:44:02Z): Merge pull request #269 from RytisLT/fix-loop-gap
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `1`, behind `0`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `2`, behind `0`
 
 ### Open Upstream PRs
 
@@ -46,19 +46,30 @@ Updated (UTC): `2026-12-08T19:10:22Z`
 
 ## Active Forks Ahead of Upstream
 
-| Fork | Ahead / Behind | Last Push | Latest Commit |
-|---|---:|---|---|
-| [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | +38 / -0 | 2026-12-05 | Split this Mac's notes out of the public notes |
-| [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | +4 / -0 | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
-| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | +53 / -0 | 2026-11-22 | Document the macOS audio incident and add regression tools |
-| [timmo001/goxlr-utility](https://github.com/timmo001/goxlr-utility) | +6 / -127 | 2026-11-04 | Merge branch 'GoXLR-on-Linux:main' into main |
-| [MyNamesEMurray/goxlr-utility](https://github.com/MyNamesEMurray/goxlr-utility) | +15 / -0 | 2026-11-04 | Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests |
-| [DennisBauer97/goxlr-utility-renew](https://github.com/DennisBauer97/goxlr-utility-renew) | +4 / -0 | 2026-10-22 | Merge pull request #1 from DennisBauer97/claude/jolly-allen-ukq8np |
-| [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | +102 / -0 | 2026-10-22 | Merge pull request #8 from powange/release/without-macos |
-| [iMAboud/goxlr-utility](https://github.com/iMAboud/goxlr-utility) | +56 / -0 | 2026-10-17 | . |
-| [wiifhub/goxlr-utility](https://github.com/wiifhub/goxlr-utility) | +4 / -3 | 2026-09-03 | Consolidate UI source into utility repository |
-| [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | +21 / -3 | 2026-07-24 | ci: add Windows build workflow |
-| [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | +3 / -3 | 2026-06-12 | Fix release builds |
+| Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |
+|---|---|---:|---|---|
+| [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | `local-changes` | +38 / -0 | 2026-12-05 | Split this Mac's notes out of the public notes |
+| [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | `main` | +4 / -0 | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
+| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | `macos-virtual-audio` | +53 / -0 | 2026-11-22 | Document the macOS audio incident and add regression tools |
+| [7ejal/goxlr-utility](https://github.com/7ejal/goxlr-utility) | `codex/native-mic-eq` (+2 more) | +36 / -0 | 2026-11-21 | Guard profile persistence test against uncached live compressor settings |
+| [Yolo-TM/goxlr-utility](https://github.com/Yolo-TM/goxlr-utility) | `feature/fader-paging` (+1 more) | +16 / -0 | 2026-11-20 | Bump Web Content to goxlr-ui 51ae7e4 (Pad Actions, channel names on fader screens) |
+| [Crosant/goxlr-utility](https://github.com/Crosant/goxlr-utility) | `fix/macos-coreaudio-device-detection` | +1 / -0 | 2026-11-19 | Fix GoXLR detection for aggregate devices on macOS 26+ |
+| [timmo001/goxlr-utility](https://github.com/timmo001/goxlr-utility) | `dependabot/cargo/zip-2.3.0` (+1 more) | +7 / -127 | 2026-11-04 | Bump zip from 2.1.5 to 2.3.0 |
+| [MyNamesEMurray/goxlr-utility](https://github.com/MyNamesEMurray/goxlr-utility) | `main` | +15 / -0 | 2026-11-04 | Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests |
+| [AnthonyFuller/goxlr-utility](https://github.com/AnthonyFuller/goxlr-utility) | `fix/stale-encoder-states` | +2 / -0 | 2026-10-26 | Fix UI state not updating when a fader button is held |
+| [DennisBauer97/goxlr-utility-renew](https://github.com/DennisBauer97/goxlr-utility-renew) | `main` (+1 more) | +4 / -0 | 2026-10-22 | Merge pull request #1 from DennisBauer97/claude/jolly-allen-ukq8np |
+| [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | `main` (+1 more) | +102 / -0 | 2026-10-22 | Merge pull request #8 from powange/release/without-macos |
+| [iMAboud/goxlr-utility](https://github.com/iMAboud/goxlr-utility) | `main` (+11 more) | +56 / -0 | 2026-10-17 | . |
+| [xThePumaZ/goxlr-utility](https://github.com/xThePumaZ/goxlr-utility) | `macos_26_fix` (+1 more) | +4 / -32 | 2026-10-03 | Fixed recursion which would occur due to adding goxlr devices in create_devices |
+| [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | `feat/lighting-off-on-sleep-shutdown` | +2 / -0 | 2026-09-30 | chore: update web content to 02a529d |
+| [parzival-space/goxlr-utility](https://github.com/parzival-space/goxlr-utility) | `feature/winget-release-pipeline` (+1 more) | +1 / -629 | 2026-09-18 | added winget publish pipeline |
+| [wiifhub/goxlr-utility](https://github.com/wiifhub/goxlr-utility) | `codex/utility-plus-v3-hardware-preview` (+2 more) | +4 / -3 | 2026-09-03 | Consolidate UI source into utility repository |
+| [DavidIlie/goxlr-utility](https://github.com/DavidIlie/goxlr-utility) | `fix/macos-tray-menu-item-panic` | +3 / -14 | 2026-07-27 | Improve macOS tray device handling |
+| [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | `main` (+1 more) | +21 / -3 | 2026-07-24 | ci: add Windows build workflow |
+| [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | `fix-windows-status` | +1 / -3 | 2026-07-08 | 仮修正第2段 |
+| [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | `main` | +3 / -3 | 2026-06-12 | Fix release builds |
+| [AZIIZALOYIBI/goxlr-utility](https://github.com/AZIIZALOYIBI/goxlr-utility) | `claude/develop-high-fidelity-music` (+3 more) | +6 / -768 | 2026-04-18 | Fix C installer string escaping and verify compilation |
+| [sergiogallegos/macxlr](https://github.com/sergiogallegos/macxlr) | `main` | +8 / -10 | 2026-04-06 | Fix MacXLR desktop daemon startup |
 
 ## Watched Companion & Competitor Repositories
 
@@ -79,6 +90,13 @@ Updated (UTC): `2026-12-08T19:10:22Z`
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | competitor_fork | 2026-10-22 | Merge pull request #8 from powange/release/without-macos |
 | [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-11-22 | Document the macOS audio incident and add regression tools |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | competitor_fork | 2026-12-05 | Split this Mac's notes out of the public notes |
+| [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | competitor_fork | 2026-06-12 | Fix release builds |
+| [7ejal/goxlr-utility](https://github.com/7ejal/goxlr-utility) | competitor_fork | 2026-11-21 | Merge pull request #269 from RytisLT/fix-loop-gap |
+| [Yolo-TM/goxlr-utility](https://github.com/Yolo-TM/goxlr-utility) | competitor_fork | 2026-11-20 | Merge pull request #269 from RytisLT/fix-loop-gap |
+| [wiifhub/goxlr-utility](https://github.com/wiifhub/goxlr-utility) | competitor_fork | 2026-09-03 | Consolidate UI source into utility repository |
+| [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
+| [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
+| [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
 | [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-01 | Add files via upload |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 

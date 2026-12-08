@@ -9,9 +9,11 @@ Linux, and GitHub Actions without extra dependencies.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import urllib.parse
@@ -28,10 +30,30 @@ def utc_now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def _build_ssl_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    try:
+        import certifi  # type: ignore[import-not-found]
+
+        ctx.load_verify_locations(cafile=certifi.where())
+        return ctx
+    except Exception:
+        pass
+    if os.name == "nt":
+        git_bundle = Path(r"C:\Program Files\Git\mingw64\etc\ssl\certs\ca-bundle.crt")
+        if git_bundle.is_file():
+            try:
+                ctx.load_verify_locations(cafile=str(git_bundle))
+            except Exception:
+                pass
+    return ctx
+
+
 class HttpClient:
     def __init__(self, token: str | None = None, timeout: int = 15) -> None:
         self.token = token.strip() if token else None
         self.timeout = timeout
+        self._ssl_ctx = _build_ssl_context()
 
     def _headers(self, github: bool = False) -> dict[str, str]:
         headers = {"User-Agent": USER_AGENT}
@@ -43,17 +65,17 @@ class HttpClient:
 
     def get_json(self, url: str) -> Any:
         req = urllib.request.Request(url, headers=self._headers(github=url.startswith(GITHUB_API)))
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout, context=self._ssl_ctx) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     def get_text(self, url: str) -> str:
         req = urllib.request.Request(url, headers=self._headers(github=False))
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout, context=self._ssl_ctx) as resp:
             return resp.read().decode("utf-8", errors="replace")
 
     def head(self, url: str) -> dict[str, Any]:
         req = urllib.request.Request(url, headers=self._headers(github=False), method="HEAD")
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout, context=self._ssl_ctx) as resp:
             return {
                 "status": resp.status,
                 "content_length": resp.headers.get("Content-Length"),
@@ -156,61 +178,112 @@ def fetch_active_forks(
     our_fork: str,
     cfg: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    per_page = min(int(cfg.get("max_forks_to_fetch", 100)), 100)
+    max_forks = int(cfg.get("max_forks_to_fetch", 200))
     active_since = cfg.get("active_since", "2025-06-01")
-    max_compare = int(cfg.get("max_forks_to_compare", 40))
+    max_compare = int(cfg.get("max_forks_to_compare", 50))
+    inspect_branches = bool(cfg.get("inspect_non_default_branches", True))
 
-    forks = client.get_json(
-        f"{GITHUB_API}/repos/{upstream}/forks?sort=newest&per_page={per_page}"
-    )
+    forks: list[dict[str, Any]] = []
+    page = 1
+    while len(forks) < max_forks:
+        per_page = min(100, max_forks - len(forks))
+        batch = client.get_json(
+            f"{GITHUB_API}/repos/{upstream}/forks?sort=newest&per_page={per_page}&page={page}"
+        )
+        if not batch:
+            break
+        forks.extend(batch)
+        if len(batch) < per_page:
+            break
+        page += 1
+
+    upstream_branch_shas = {upstream_sha}
+    if inspect_branches:
+        try:
+            up_branches = client.get_json(f"{GITHUB_API}/repos/{upstream}/branches?per_page=100")
+            upstream_branch_shas.update(b["commit"]["sha"] for b in up_branches)
+        except Exception:
+            pass
+
     candidates = [
         f
         for f in forks
         if f.get("full_name", "").lower() != our_fork.lower()
-        and (f.get("pushed_at") or "") >= active_since
+        and (
+            (f.get("pushed_at") or "") >= active_since
+            or int(f.get("open_issues_count", 0)) > 0
+        )
     ]
     candidates.sort(key=lambda f: f.get("pushed_at") or "", reverse=True)
 
-    ahead_forks: list[dict[str, Any]] = []
-    for fork in candidates[:max_compare]:
+    def inspect_one(fork: dict[str, Any]) -> dict[str, Any] | None:
         owner = fork["owner"]["login"]
-        branch = fork.get("default_branch", "main")
-        try:
-            cmp = client.get_json(
-                f"{GITHUB_API}/repos/{upstream}/compare/{upstream_sha}...{owner}:{branch}"
-            )
-        except Exception:
-            continue
-        ahead = int(cmp.get("ahead_by", 0))
-        if ahead <= 0:
-            continue
-        commits = [
-            {
-                "sha": c["sha"][:7],
-                "date": c["commit"]["author"]["date"],
-                "message": first_line(c["commit"]["message"]),
-            }
-            for c in cmp.get("commits", [])[-5:]
-        ]
-        ahead_forks.append(
-            {
-                "repo": fork["full_name"],
-                "url": fork["html_url"],
-                "branch": branch,
-                "pushed_at": fork.get("pushed_at"),
-                "ahead_by": ahead,
-                "behind_by": int(cmp.get("behind_by", 0)),
-                "recent_commits": commits,
-            }
-        )
+        default_branch = fork.get("default_branch", "main")
+        branch_names = [default_branch]
+        if inspect_branches:
+            try:
+                raw_branches = client.get_json(
+                    f"{GITHUB_API}/repos/{fork['full_name']}/branches?per_page=50"
+                )
+                seen_shas: set[str] = set()
+                branch_names = []
+                for b in raw_branches:
+                    sha = b["commit"]["sha"]
+                    if sha in upstream_branch_shas or sha in seen_shas:
+                        continue
+                    seen_shas.add(sha)
+                    branch_names.append(b["name"])
+            except Exception:
+                branch_names = [default_branch]
+
+        best: dict[str, Any] | None = None
+        ahead_branches: list[str] = []
+        for branch in branch_names:
+            encoded_ref = urllib.parse.quote(f"{owner}:{branch}", safe=":")
+            try:
+                cmp = client.get_json(
+                    f"{GITHUB_API}/repos/{upstream}/compare/{upstream_sha}...{encoded_ref}"
+                )
+            except Exception:
+                continue
+            ahead = int(cmp.get("ahead_by", 0))
+            if ahead <= 0:
+                continue
+            ahead_branches.append(f"{branch}(+{ahead})")
+            if best is None or ahead > best["ahead_by"]:
+                commits = [
+                    {
+                        "sha": c["sha"][:7],
+                        "date": c["commit"]["author"]["date"],
+                        "message": first_line(c["commit"]["message"]),
+                    }
+                    for c in cmp.get("commits", [])[-5:]
+                ]
+                best = {
+                    "repo": fork["full_name"],
+                    "url": fork["html_url"],
+                    "branch": branch,
+                    "pushed_at": fork.get("pushed_at"),
+                    "ahead_by": ahead,
+                    "behind_by": int(cmp.get("behind_by", 0)),
+                    "recent_commits": commits,
+                }
+        if best is not None:
+            best["ahead_branches"] = ahead_branches
+        return best
+
+    ahead_forks: list[dict[str, Any]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        for res in pool.map(inspect_one, candidates[:max_compare]):
+            if res is not None:
+                ahead_forks.append(res)
     return ahead_forks
 
 
 def fetch_watched_repos(
     client: HttpClient, watched: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    results = []
-    for item in watched:
+    def fetch_one(item: dict[str, Any]) -> dict[str, Any]:
         repo = item["repo"]
         entry: dict[str, Any] = {
             "repo": repo,
@@ -239,8 +312,10 @@ def fetch_watched_repos(
             )
         except Exception as exc:
             entry["error"] = str(exc)
-        results.append(entry)
-    return results
+        return entry
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(fetch_one, watched))
 
 
 def fetch_discovered_repos(
@@ -444,12 +519,16 @@ def render_markdown(snapshot: dict[str, Any], changes: list[str]) -> str:
 
     lines.extend(["", "## Active Forks Ahead of Upstream", ""])
     if snapshot["active_forks"]:
-        lines.append("| Fork | Ahead / Behind | Last Push | Latest Commit |")
-        lines.append("|---|---:|---|---|")
+        lines.append("| Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |")
+        lines.append("|---|---|---:|---|---|")
         for f in snapshot["active_forks"]:
             latest = f["recent_commits"][-1]["message"] if f.get("recent_commits") else ""
+            branch_label = f"`{f['branch']}`"
+            extra = len(f.get("ahead_branches") or [])
+            if extra > 1:
+                branch_label = f"`{f['branch']}` (+{extra - 1} more)"
             lines.append(
-                f"| [{f['repo']}]({f['url']}) | +{f['ahead_by']} / -{f['behind_by']} | {(f.get('pushed_at') or '')[:10]} | {latest} |"
+                f"| [{f['repo']}]({f['url']}) | {branch_label} | +{f['ahead_by']} / -{f['behind_by']} | {(f.get('pushed_at') or '')[:10]} | {latest} |"
             )
     else:
         lines.append("_No active forks ahead of upstream._")

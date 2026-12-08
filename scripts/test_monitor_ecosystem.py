@@ -1,6 +1,11 @@
 import unittest
 
-from monitor_ecosystem import compute_changes, parse_firmware_manifest, render_markdown
+from monitor_ecosystem import (
+    compute_changes,
+    fetch_active_forks,
+    parse_firmware_manifest,
+    render_markdown,
+)
 
 
 SAMPLE_MANIFEST = """<?xml version="1.0" encoding="UTF-8"?>
@@ -123,6 +128,55 @@ class MonitorEcosystemTests(unittest.TestCase):
         self.assertIn("Upstream main moved: aaaaaaa -> bbbbbbb", md)
         self.assertIn("Skolastico/SlopXLR", md)
         self.assertIn("1.4.3.110", md)
+
+    def test_fetch_active_forks_detects_non_default_branch(self):
+        class FakeClient:
+            def get_json(self, url):
+                if "/forks?" in url:
+                    return [
+                        {
+                            "full_name": "dev/goxlr-utility",
+                            "html_url": "https://github.com/dev/goxlr-utility",
+                            "owner": {"login": "dev"},
+                            "default_branch": "main",
+                            "pushed_at": "2026-11-21T00:00:00Z",
+                            "open_issues_count": 1,
+                        }
+                    ]
+                if "/repos/GoXLR-on-Linux/goxlr-utility/branches" in url:
+                    return [{"name": "main", "commit": {"sha": "up_sha"}}]
+                if "/repos/dev/goxlr-utility/branches" in url:
+                    return [
+                        {"name": "main", "commit": {"sha": "up_sha"}},
+                        {"name": "feat/eq-bridge", "commit": {"sha": "feat_sha"}},
+                    ]
+                if "/compare/up_sha...dev:feat%2Feq-bridge" in url:
+                    return {
+                        "ahead_by": 4,
+                        "behind_by": 0,
+                        "commits": [
+                            {
+                                "sha": "1234567890",
+                                "commit": {
+                                    "author": {"date": "2026-11-21T00:00:00Z"},
+                                    "message": "Add EQ bridge",
+                                },
+                            }
+                        ],
+                    }
+                raise AssertionError(f"Unexpected URL: {url}")
+
+        found = fetch_active_forks(
+            FakeClient(),
+            "GoXLR-on-Linux/goxlr-utility",
+            "up_sha",
+            "w1zardz/goxlr-utility",
+            {"active_since": "2025-06-01", "inspect_non_default_branches": True},
+        )
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["branch"], "feat/eq-bridge")
+        self.assertEqual(found[0]["ahead_by"], 4)
+        self.assertEqual(found[0]["ahead_branches"], ["feat/eq-bridge(+4)"])
 
 
 if __name__ == "__main__":

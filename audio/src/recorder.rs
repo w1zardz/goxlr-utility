@@ -246,11 +246,15 @@ impl BufferedRecorder {
 
         let producer_id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
 
-        // Add the producer to our handler
+        // Add the producer to our handler; guard removes it on every return path.
         self.add_producer(RingProducer {
             id: producer_id,
             producer: ring_buf_producer,
         });
+        let _producer_guard = ProducerGuard {
+            recorder: self,
+            id: producer_id,
+        };
 
         // Grab the contents of the buffer, and push it into a simple vec
         let pre_samples = self.get_samples_from_buffer();
@@ -313,9 +317,8 @@ impl BufferedRecorder {
                 ) {
                     Ok(result) => writing = result,
                     Err(error) => {
-                        // Something's gone wrong, we need to fail safe..
+                        // Stop recording on write error while keeping samples already written.
                         error!("Error Writing Samples: {}", error);
-                        writing = false;
                         state.stop.store(true, Ordering::Relaxed);
                     }
                 }
@@ -361,7 +364,6 @@ impl BufferedRecorder {
             }
         }
 
-        self.del_producer(producer_id);
         Ok(())
     }
 
@@ -396,8 +398,7 @@ impl BufferedRecorder {
                 let _ = ebu_rec_r128.add_frames_f32(slice);
 
                 for sample in slice {
-                    // Multiply the sample by 2^23, to convert to a pseudo I24
-                    writer.write_sample((*sample * 8388608.0) as i32)?;
+                    writer.write_sample(to_i24(*sample))?;
                 }
             }
         }
@@ -452,6 +453,25 @@ impl BufferedRecorder {
     }
 }
 
+/// Scales a float sample to signed 24-bit integer range without overflowing on peaks >= 1.0.
+fn to_i24(sample: f32) -> i32 {
+    if !sample.is_finite() {
+        return 0;
+    }
+    (sample.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32
+}
+
+struct ProducerGuard<'a> {
+    recorder: &'a BufferedRecorder,
+    id: u32,
+}
+
+impl Drop for ProducerGuard<'_> {
+    fn drop(&mut self) {
+        self.recorder.del_producer(self.id);
+    }
+}
+
 impl Drop for BufferedRecorder {
     fn drop(&mut self) {
         debug!("Recorder Dropped, stopping thread..");
@@ -459,5 +479,21 @@ impl Drop for BufferedRecorder {
         // We probably don't need to do this, as drop will only be called after the main
         // thread has terminated, but safety first :)
         self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::to_i24;
+
+    #[test]
+    fn to_i24_clamps_peaks_within_signed_24bit_bounds() {
+        assert_eq!(to_i24(0.0), 0);
+        assert_eq!(to_i24(1.0), 8_388_607);
+        assert_eq!(to_i24(1.5), 8_388_607);
+        assert_eq!(to_i24(-1.0), -8_388_607);
+        assert_eq!(to_i24(-2.0), -8_388_607);
+        assert_eq!(to_i24(f32::NAN), 0);
+        assert_eq!(to_i24(f32::INFINITY), 0);
     }
 }

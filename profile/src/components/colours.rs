@@ -231,33 +231,11 @@ impl ColourMap {
         &self.off_style
     }
     pub fn is_fader_gradient(&self) -> bool {
-        if self.colour_display.is_none() {
-            return false;
-        }
-
-        if self.colour_display.as_ref().unwrap() == &Gradient {
-            return true;
-        }
-
-        if self.colour_display.as_ref().unwrap() == &GradientMeter {
-            return true;
-        }
-
-        false
+        matches!(self.colour_display, Some(Gradient | GradientMeter))
     }
 
     pub fn is_fader_meter(&self) -> bool {
-        if self.colour_display.is_none() {
-            return false;
-        }
-        if self.colour_display.as_ref().unwrap() == &Meter {
-            return true;
-        }
-        if self.colour_display.as_ref().unwrap() == &GradientMeter {
-            return true;
-        }
-
-        false
+        matches!(self.colour_display, Some(Meter | GradientMeter))
     }
 
     pub fn set_fader_display(&mut self, display: ColourDisplay) {

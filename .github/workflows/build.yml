@@ -10,7 +10,7 @@ jobs:
       - name: "Install Dependencies"
         run: |
           sudo apt-get update
-          sudo apt-get install libdbus-1-dev pkg-config libspeechd-dev
+          sudo apt-get install libdbus-1-dev pkg-config libspeechd-dev libpulse-dev
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -30,7 +30,9 @@ jobs:
           restore-keys: ${{ runner.os }}-cargo-debug-
 
       - name: Running Tests
-        run: cargo check --all-features
+        run: |
+          cargo check --all-features
+          cargo test --workspace
 
       - name: Checking Formatting
         run: cargo fmt --all -- --check
@@ -61,7 +63,9 @@ jobs:
           restore-keys: ${{ runner.os }}-cargo-debug-
 
       - name: Running Tests
-        run: cargo check --all-features
+        run: |
+          cargo check --all-features
+          cargo test --workspace
 
       - name: Checking Formatting
         run: cargo fmt --all -- --check
@@ -91,8 +95,18 @@ jobs:
           key: ${{ runner.os }}-cargo-debug-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-debug-
 
+      # tolk-sys 0.2.2 copies vendor DLLs into ../../../examples from OUT_DIR without creating
+      # the directory first (both old and Rust 1.100+ cargo build layouts).
+      - name: Prepare Tolk runtime destination
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path target/debug/examples | Out-Null
+          New-Item -ItemType Directory -Force -Path target/debug/build/examples | Out-Null
+
       - name: Running Tests
-        run: cargo check --all-features
+        run: |
+          cargo check --all-features
+          cargo test --workspace
 
       - name: Checking Formatting
         run: cargo fmt --all -- --check

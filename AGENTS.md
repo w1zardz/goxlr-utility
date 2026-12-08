@@ -28,9 +28,10 @@
   - В `CM_Get_Device_Interface_List_SizeA` передавать `&mut length` типа `u32` (никогда не кастовать неизменяемый `&u64` в `*mut u32`).
   - Разбор `REG_MULTI_SZ` (`parse_multi_sz_interfaces`) обязан останавливаться на первом двойном NUL (`\0\0`) и сравнивать полный отсортированный список путей интерфейсов, а не только их количество — иначе быстрый KVM-переподхват (`1 → 1`) не вызывает `detect_devices()`.
   - Все Win32 `HANDLE` (`CreateEventA`) и хэндлы TUSBAudio (`DeviceHandle`) обязаны освобождаться через RAII `Drop` (`EventHandleGuard`, `DeviceHandle::drop`).
-- **Ноль busy-spin (`device.rs`):**
+- **Ноль busy-spin и безопасный тёплый перезапуск (`device.rs`):**
   - В `await_data()` и `await_ready()` запрещены циклы `try_recv()` без сна. Использовать `std::sync::mpsc::sync_channel` + `recv_timeout(1s)` + `Mutex::get_mut()` (нулевая стоимость доступа, 0% CPU в ожидании).
   - В `event_loop` отправка в `data_read` обязана быть неблокирующей (`try_send` с обработкой `Full` и `Disconnected`), чтобы поток уведомлений не мог зависнуть в deadlock.
+  - Перед полной инициализацией вендор-интерфейса (`read_response(0, 0, 0, 24)` + soft reset) проверять `is_device_initialised()` через `Command::ResetCommandIndex`: при тёплом перезапуске демона пропускать переинициализацию аудио, чтобы Windows не рвала 8 аудиоустройств GoXLR у OBS/Discord/браузера. Проверять длину ответа USB и в release-сборке (не только `debug_assert!`).
 
 ### 3.2. Потоки, таймеры и фоновая нагрузка (`daemon/`, `audio/`, `launcher/`)
 - **Проверка официального `GoXLR App` (`daemon/src/platform/windows.rs`):**
@@ -43,17 +44,22 @@
 - **Таймеры и diffing:**
   - `daemon/src/primary_worker.rs`: пропускать `serde_json::to_value` + `json_patch::diff`, когда `broadcast_tx.receiver_count() == 0`; чистить истёкшие записи `ignore_list`; использовать адаптивный `update_sleep` (`50 мс` при нажатых кнопках/активном сэмплере, `250 мс` в простое).
   - `daemon/src/tray/windows.rs`: одиночный таймер `250 мс` с `KillTimer`, вызов `DestroyIcon` после `Shell_NotifyIconW`, `NIM_DELETE` без декодирования PNG и `WTSUnRegisterSessionNotification` в `WM_DESTROY`.
-- **Аудио (`audio/`):**
+- **Аудио, файлы и профили (`audio/`, `daemon/`):**
   - Не размещать крупные аудио-буферы (`768 КБ` и т.п.) на стеке потока — использовать `Box<[f32]>` (`cpal_record.rs`).
   - Не переаллоцировать буферы ресемплера на каждый чанк (`cpal_playback.rs`).
+  - В `audio/src/recorder.rs`: ограничивать float-сэмплы перед конвертацией в signed 24-bit (`to_i24`) и удалять `producer_id` через RAII `ProducerGuard` на любом выходе.
   - Не терять `restart_track` на границе `stop_sample`, EOF и во время `audio_output.flush()` (`player.rs`, баг `#273`); не паниковать через `.unwrap()` при чтении файла или закрытии WASAPI-потока.
   - Обновлять `self.encoder_states` при любой записи энкодера в железо и выставлять `state_updated = true` при удержании кнопки (`device.rs`, баг `#270` / PR `#271`).
+  - В `daemon/src/files.rs`: экранировать метасимволы через `glob::Pattern::escape`, не паниковать на `.unwrap()` при обходе и блокировать `..`/абсолютные пути в `find_file_in_path`.
 
 ### 3.3. Безопасность локального HTTP / WebSocket API
-- `daemon/src/servers/http_server.rs`: проверять заголовок `Origin` на `/api/websocket`, `/api/command` и `/firmware-upload/{serial}` (разрешать отсутствие `Origin` для нативных клиентов вроде `DeskSwitch`/`goxlr-client`, loopback `localhost`/`127.0.0.1`/`[::1]`/`tauri.localhost`, и same-host при `0.0.0.0`; чужие браузерные домены резать `403 Forbidden`).
-- `daemon/src/events.rs` и `primary_worker.rs`: `SetActivatorPath` и `EventTriggers::Activate` разрешают только бинарник UI-обёртки (`goxlr-utility-ui` / `goxlr-utility-ui.exe`) без лишних аргументов — блокировка RCE через HTTP или подмену `settings.json`.
-- `/firmware-upload/{serial}`: валидировать `serial` (только ASCII буквы/цифры/`-`/`_`, без path traversal `..`/`/`/`\`).
+- `daemon/src/servers/http_server.rs`: проверять заголовок `Origin` на `/api/websocket`, `/api/command` и `/firmware-upload/{serial}` (разрешать отсутствие `Origin` для нативных клиентов вроде `DeskSwitch`/`goxlr-client`, `file://` для локальных Stream Deck-плагинов, точный loopback `localhost`/`127.0.0.1`/`[::1]`/`tauri.localhost`, и same-host при `0.0.0.0`; `null` и чужие домены резать `403 Forbidden`). В `websocket()` всегда завершать задачу при `None`/`Err` из `msg_stream.next()` и держать `.shutdown_timeout(2)`.
+- `daemon/src/events.rs` и `primary_worker.rs`: `SetActivatorPath` и `EventTriggers::Activate` разрешают только бинарник UI-обёртки (`goxlr-utility-ui` / `goxlr-utility-ui.exe`) без лишних аргументов — блокировка RCE через HTTP или подмену `settings.json`. Не допускать `return` из `spawn_usb_handler` на ошибке валидации команды (`RecoverDefaults`).
+- `/firmware-upload/{serial}`: валидировать `serial` (только ASCII буквы/цифры/`-`/`_`, без path traversal `..`/`/`/`\`), ограничивать размер файла (`64 МБ`) и удалять временный файл при ошибке записи/переполнении.
 - `/files/samples/{sample}`: обрабатывать ошибки `fs::read` без `.unwrap()`.
+
+### 3.4. Кроссплатформенный CI (Rust 1.100+)
+- В `.github/workflows/build.yml` для `windows-latest` перед `cargo check --all-features` создавать `target/debug/examples` и `target/debug/build/examples` (обход бага `build.rs` крейта `tolk-sys 0.2.2` с новым layout Cargo).
 
 ## 4. Обязательные проверки перед коммитом и установкой
 
@@ -79,7 +85,8 @@
 - Скрипт мониторинга (stdlib Python 3, без внешних зависимостей): `scripts/monitor_ecosystem.py`.
 - Локальный запуск на Windows: `powershell -ExecutionPolicy Bypass -File scripts/Monitor-GoXlrEcosystem.ps1`.
 - Автоматический запуск в CI: `.github/workflows/ecosystem-monitor.yml` (ежедневно по cron и вручную через `workflow_dispatch`).
-- Артефакты отчёта: `docs/ecosystem-status.json` и `docs/ECOSYSTEM-REPORT.md`.
+- Артефакты отчёта: `docs/ecosystem-status.json`, `docs/ECOSYSTEM-REPORT.md` и полный срез всех форков [`docs/FORKS-AUDIT.md`](docs/FORKS-AUDIT.md).
+- Монитор обязан проверять **все страницы форков и не-дефолтные ветки** (`inspect_non_default_branches: true`), чтобы не пропускать форки, ведущие разработку в feature-ветках/PR (`7ejal`, `Yolo-TM`, `kajusnau`, `takashiski`, `AnthonyFuller`).
 - **Регламент разбора находок мониторинга:**
   1. Новые коммиты/релизы в `upstream` (`GoXLR-on-Linux/goxlr-utility`): проверить `git fetch upstream`, оценить применимость и смержить/перенести без регрессий наших инвариантов.
   2. Новые коммиты в активных форках и конкурентных репозиториях (`SlopXLR`, `goxlr-excellent`, `GoXLR-Reviveware`, `NovaXLR`, `MyNamesEMurray`, `powange/goxlr-desk`, `nichtlegacy`, `sg448`, `pipeweaver`): проверять суть проблемы в нашем собственном коде; **не копировать слепо** чужой код без проверки лицензии и воспроизведения дефекта — перепроверять первопричину, писать чистый минимальный фикс с тестами и проверять совместимость с `DeskSwitch` и `goxlr-utility-ui`.

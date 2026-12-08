@@ -2,9 +2,10 @@
   "upstream_repo": "GoXLR-on-Linux/goxlr-utility",
   "our_fork": "w1zardz/goxlr-utility",
   "fork_scan": {
-    "max_forks_to_fetch": 100,
+    "max_forks_to_fetch": 200,
     "active_since": "2025-06-01",
-    "max_forks_to_compare": 40
+    "max_forks_to_compare": 50,
+    "inspect_non_default_branches": true
   },
   "watched_repos": [
     {
@@ -80,7 +81,42 @@
     {
       "repo": "sg448/goxlr-utility",
       "category": "competitor_fork",
-      "notes": "Active sampler & macOS fixes fork"
+      "notes": "Active sampler, Prism TTS & macOS fixes fork"
+    },
+    {
+      "repo": "laforetbrut/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Windows TUSBAudio warm-restart fix (skip audio init when running)"
+    },
+    {
+      "repo": "7ejal/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Native ARM DSP mic EQ/dynamics research, headphone EQ lab, Windows CI Tolk fix"
+    },
+    {
+      "repo": "Yolo-TM/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Fader paging, sampler pad actions, Nix flake & Windows CI fixes"
+    },
+    {
+      "repo": "wiifhub/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Mic Lab level-test CLI, versioned profile snapshots & startup diagnostics"
+    },
+    {
+      "repo": "kajusnau/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Turn off GoXLR lighting on sleep and shutdown"
+    },
+    {
+      "repo": "Jefedi/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "GoXLR to Voicemeeter Potato bridge (gopoteto)"
+    },
+    {
+      "repo": "takashiski/goxlr-utility",
+      "category": "competitor_fork",
+      "notes": "Windows suspend/resume power notifications in tray"
     },
     {
       "repo": "CafeConFenix/MegaMixer",

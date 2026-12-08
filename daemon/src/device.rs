@@ -2789,6 +2789,9 @@ impl<'a> Device<'a> {
                     false,
                 )?;
 
+                // Apply default mic settings to hardware so it matches the newly created profile.
+                self.apply_mic_profile().await?;
+
                 // Save the new name in the settings
                 self.settings
                     .set_device_mic_profile_name(self.serial(), mic_profile_name.as_str())
@@ -2829,7 +2832,7 @@ impl<'a> Device<'a> {
                                 self.mic_profile = profile;
 
                                 debug!("Overwriting existing corrupt profile..");
-                                self.profile.save(&path, true)?;
+                                self.mic_profile.save(&path, true)?;
                             }
                             Err(e) => {
                                 bail!("Failed to Load backup profile: {}", e);
