@@ -40,7 +40,7 @@ type GetDeviceCount = unsafe extern "C" fn() -> u32;
 type OpenDeviceByIndex = unsafe extern "C" fn(u32, *mut u32) -> u32;
 type GetDeviceInstanceIdString = unsafe extern "C" fn(u32, *mut u16, u32) -> u32;
 type GetDeviceProperties = unsafe extern "C" fn(u32, *mut Properties) -> u32;
-type GetUsbConfigDescriptor = unsafe extern "C" fn(u32, *mut u8, u32, &u32) -> u32;
+type GetUsbConfigDescriptor = unsafe extern "C" fn(u32, *mut u8, u32, *mut u32) -> u32;
 type VendorRequestOut =
     unsafe extern "C" fn(u32, u32, u32, u32, u32, u16, u16, *const u8, *mut u8, u32) -> u32;
 type VendorRequestIn =

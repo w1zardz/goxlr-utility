@@ -314,7 +314,7 @@ pub async fn spawn_usb_handler(
                 if let Some(device) = devices.get_mut(&serial) {
                     let result = device.monitor_inputs().await;
                     if let Ok(changed) = result {
-                        change_found = changed;
+                        change_found |= changed;
                     }
 
                     if let Err(error) = result {
@@ -401,7 +401,7 @@ pub async fn spawn_usb_handler(
                                     PathTypes::MicProfiles => settings.get_mic_profile_directory().await,
                                     _ => {
                                         let _ = sender.send(Err(anyhow!("Invalid Path type Sent")));
-                                        return;
+                                        continue;
                                     }
                                 };
                                 let _ = sender.send(extract_defaults(path_type, &path));

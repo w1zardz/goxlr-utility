@@ -59,8 +59,18 @@ pub async fn spawn_event_handler(
                 // Ctrl+C is a generic capture, although we should also check for SIGTERM under Linux..
                 if !triggered_device_stop {
                     triggered_device_stop = true;
-                    let _ = device_state_tx.send(DeviceStateChange::Shutdown(false)).await;
+                    if device_state_tx.send(DeviceStateChange::Shutdown(false)).await.is_err() {
+                        state.shutdown.trigger();
+                        state.shutdown_blocking.store(true, Ordering::Relaxed);
+                        break;
+                    }
                 }
+            },
+            () = device_state_tx.closed(), if triggered_device_stop => {
+                debug!("Device worker closed during shutdown, completing Phase 2.");
+                state.shutdown.trigger();
+                state.shutdown_blocking.store(true, Ordering::Relaxed);
+                break;
             },
             Some(event) = rx.recv() => {
                 match event {
@@ -71,7 +81,11 @@ pub async fn spawn_event_handler(
                         if !triggered_device_stop {
                             debug!("Shutdown Phase 1 Triggered..");
                             triggered_device_stop = true;
-                            let _ = device_state_tx.send(DeviceStateChange::Shutdown(avoid_write)).await;
+                            if device_state_tx.send(DeviceStateChange::Shutdown(avoid_write)).await.is_err() {
+                                state.shutdown.trigger();
+                                state.shutdown_blocking.store(true, Ordering::Relaxed);
+                                break;
+                            }
                         } else {
                             debug!("Shutdown Phase 1 already in Progress");
                         }

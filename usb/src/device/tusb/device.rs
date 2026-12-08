@@ -84,6 +84,26 @@ impl TUSBAudioGoXLR {
             .recv_timeout(Duration::from_secs(1))
             .unwrap_or(false)
     }
+
+    // Probe the command pipe with ResetCommandIndex before running the full vendor init.
+    // On a cold-booted GoXLR this fails/times out so we fall back to full init; on a daemon
+    // restart it succeeds and avoids tearing down Windows audio endpoints (OBS/Discord/etc.).
+    fn is_device_initialised(&mut self) -> bool {
+        let mut request = [0_u8; 16];
+        LittleEndian::write_u32(&mut request[0..4], Command::ResetCommandIndex.command_id());
+
+        if self.handle.send_request(2, 0, 0, &request).is_err() {
+            return false;
+        }
+
+        if !self.await_data() {
+            return false;
+        }
+
+        self.handle
+            .read_response(3, 0, 0, 1040)
+            .is_ok_and(|response| response.len() >= 16)
+    }
 }
 
 impl AttachGoXLR for TUSBAudioGoXLR {
@@ -165,6 +185,21 @@ impl AttachGoXLR for TUSBAudioGoXLR {
             goxlr.stopped.store(true, Ordering::Relaxed);
             bail!("Unable to establish Event Loop..");
         }
+
+        // If the GoXLR is already initialised (e.g. daemon restart), skip audio init so Windows
+        // doesn't tear down and rebuild all GoXLR audio devices held open by OBS/Discord/browsers.
+        if goxlr.is_device_initialised() {
+            debug!("GoXLR is already initialised, skipping audio setup..");
+            return Ok(goxlr);
+        }
+
+        debug!("GoXLR did not respond to probe, performing full initialisation..");
+        let receiver = goxlr
+            .event_receivers
+            .data_read
+            .get_mut()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        while receiver.try_recv().is_ok() {}
 
         // Activate the Vendor interface, also initialises audio on Windows!
         if let Err(error) = goxlr.handle.read_response(0, 0, 0, 24) {
@@ -338,7 +373,17 @@ impl ExecutableGoXLR for TUSBAudioGoXLR {
             };
         }
 
-        debug_assert!(response.len() == response_length as usize);
+        let expected_len = response_length as usize;
+        if response.len() < expected_len {
+            error!(
+                "Truncated response from GoXLR: declared {}, received {}",
+                expected_len,
+                response.len()
+            );
+            bail!("Truncated response received from GoXLR");
+        }
+        let mut response = response;
+        response.truncate(expected_len);
         Ok(response)
     }
 

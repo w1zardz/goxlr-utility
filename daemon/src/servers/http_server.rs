@@ -38,6 +38,7 @@ use crate::primary_worker::{DeviceCommand, DeviceSender};
 use crate::servers::server_packet::handle_packet;
 
 const WEB_CONTENT: Dir = include_dir!("./daemon/web-content/");
+const MAX_FIRMWARE_SIZE: usize = 64 * 1024 * 1024;
 
 struct AppData {
     usb_tx: DeviceSender,
@@ -73,8 +74,11 @@ pub async fn spawn_http_server(
     let server = HttpServer::new(move || {
         let cors = Cors::default()
             .allowed_origin_fn(|origin, _req_head| {
-                origin.as_bytes().starts_with(b"http://127.0.0.1")
-                    || origin.as_bytes().starts_with(b"http://localhost")
+                origin
+                    .to_str()
+                    .ok()
+                    .and_then(origin_host)
+                    .is_some_and(is_loopback_host)
             })
             .allow_any_method()
             .allow_any_header()
@@ -92,6 +96,7 @@ pub async fn spawn_http_server(
             .default_service(web::to(default))
     })
     .workers(2)
+    .shutdown_timeout(2)
     .bind((settings.bind_address.clone(), settings.port));
 
     if let Err(e) = server {
@@ -161,7 +166,10 @@ async fn websocket(
                         break e;
                     }
                 }
-                Some(Ok(msg)) = msg_stream.next() => {
+                msg = msg_stream.next() => {
+                    let Some(Ok(msg)) = msg else {
+                        break None;
+                    };
                     match msg {
                         AggregatedMessage::Ping(msg) => {
                             if let Err(e) = session.pong(&msg).await {
@@ -524,15 +532,27 @@ async fn upload_firmware(
         }
     };
 
+    let mut total_bytes: usize = 0;
     while let Some(chunk) = field.next().await {
         match chunk {
             Ok(data) => {
+                total_bytes = total_bytes.saturating_add(data.len());
+                if total_bytes > MAX_FIRMWARE_SIZE {
+                    drop(file);
+                    let _ = fs::remove_file(&file_path);
+                    return HttpResponse::PayloadTooLarge()
+                        .body("Firmware file exceeds maximum allowed size");
+                }
                 if let Err(e) = file.write_all(&data) {
+                    drop(file);
+                    let _ = fs::remove_file(&file_path);
                     return HttpResponse::InternalServerError()
                         .body(format!("Failed to write file: {e}"));
                 }
             }
             Err(e) => {
+                drop(file);
+                let _ = fs::remove_file(&file_path);
                 return HttpResponse::InternalServerError()
                     .body(format!("Error reading file chunk: {e}"));
             }
@@ -610,15 +630,22 @@ fn origin_host(origin: &str) -> Option<&str> {
     }
 }
 
-fn is_allowed_origin(origin: &str, bind_address: &str, request_host: Option<&str>) -> bool {
-    let Some(host) = origin_host(origin) else {
-        return false;
-    };
-    if host.eq_ignore_ascii_case("localhost")
+fn is_loopback_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
         || host == "127.0.0.1"
         || host == "[::1]"
         || host.eq_ignore_ascii_case("tauri.localhost")
-    {
+}
+
+fn is_allowed_origin(origin: &str, bind_address: &str, request_host: Option<&str>) -> bool {
+    // Local HTML apps such as Stream Deck plugins send "file://"; web pages cannot forge this.
+    if origin.eq_ignore_ascii_case("file://") {
+        return true;
+    }
+    let Some(host) = origin_host(origin) else {
+        return false;
+    };
+    if is_loopback_host(host) {
         return true;
     }
     if bind_address == "0.0.0.0" {
@@ -684,6 +711,8 @@ mod tests {
             "localhost",
             None
         ));
+        assert!(is_allowed_origin("file://", "localhost", None));
+        assert!(!is_allowed_origin("null", "localhost", None));
         assert!(!is_allowed_origin(
             "https://evil.example",
             "localhost",

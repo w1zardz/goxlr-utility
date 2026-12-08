@@ -154,22 +154,27 @@ impl FileManager {
         extensions: Vec<&str>,
     ) -> BTreeMap<String, String> {
         let mut paths: Vec<PathBuf> = Vec::new();
+        let escaped_root = glob::Pattern::escape(&path.to_string_lossy());
 
         for extension in extensions {
-            let format = format!("{}/**/*.{}", path.to_string_lossy(), extension);
-            let files = glob(format.as_str());
-            if let Ok(files) = files {
-                files.for_each(|f| paths.push(f.unwrap()));
+            let format = format!("{escaped_root}/**/*.{extension}");
+            if let Ok(files) = glob(format.as_str()) {
+                for entry in files.flatten() {
+                    paths.push(entry);
+                }
             }
         }
 
         let mut map: BTreeMap<String, String> = BTreeMap::new();
-        // Ok, we need to split stuff up..
         for file_path in paths {
-            map.insert(
-                file_path.to_string_lossy()[path.to_string_lossy().len() + 1..].to_string(),
-                file_path.file_name().unwrap().to_string_lossy().to_string(),
-            );
+            if let (Ok(rel), Some(file_name)) =
+                (file_path.strip_prefix(&path), file_path.file_name())
+            {
+                map.insert(
+                    rel.to_string_lossy().to_string(),
+                    file_name.to_string_lossy().to_string(),
+                );
+            }
         }
         map
     }
@@ -350,12 +355,22 @@ fn create_watcher() -> notify::Result<(RecommendedWatcher, Receiver<notify::Resu
 }
 
 pub fn find_file_in_path(path: PathBuf, file: PathBuf) -> Option<PathBuf> {
-    let format = format!("{}/**/{}", path.to_string_lossy(), file.to_string_lossy());
-    let files = glob(format.as_str());
-    if let Ok(files) = files
-        && let Some(file) = files.into_iter().next()
-    {
-        return Some(file.unwrap());
+    if file.components().any(|part| {
+        matches!(
+            part,
+            std::path::Component::ParentDir
+                | std::path::Component::RootDir
+                | std::path::Component::Prefix(_)
+        )
+    }) {
+        return None;
+    }
+
+    let escaped_root = glob::Pattern::escape(&path.to_string_lossy());
+    let escaped_file = glob::Pattern::escape(&file.to_string_lossy());
+    let format = format!("{escaped_root}/**/{escaped_file}");
+    if let Ok(files) = glob(format.as_str()) {
+        return files.flatten().next();
     }
 
     None
@@ -452,4 +467,28 @@ pub fn extract_defaults(file_type: PathTypes, path: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_file_in_path;
+    use std::fs;
+    use std::path::PathBuf;
+
+    #[test]
+    fn find_file_in_path_escapes_glob_chars_and_blocks_traversal() {
+        let base =
+            std::env::temp_dir().join(format!("goxlr-files-test-{}-dir[1]", std::process::id()));
+        let sub = base.join("sub[a]");
+        fs::create_dir_all(&sub).unwrap();
+        let sample = sub.join("clip[01].wav");
+        fs::write(&sample, b"wav").unwrap();
+
+        let found = find_file_in_path(base.clone(), PathBuf::from("clip[01].wav"));
+        assert_eq!(found.as_deref(), Some(sample.as_path()));
+        assert!(find_file_in_path(base.clone(), PathBuf::from("../clip[01].wav")).is_none());
+        assert!(find_file_in_path(base.clone(), sample.clone()).is_none());
+
+        let _ = fs::remove_dir_all(&base);
+    }
 }
