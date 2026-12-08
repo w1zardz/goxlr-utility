@@ -1,0 +1,44 @@
+name: GoXLR Ecosystem Monitor
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    name: Scan GoXLR forks, competitors, issues, and driver feeds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run monitor unit tests
+        run: python3 -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Run GoXLR ecosystem scan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/monitor_ecosystem.py
+
+      - name: Commit updated report when meaningful changes occur
+        run: |
+          if ! git diff --quiet -- docs/ECOSYSTEM-REPORT.md; then
+            # Ignore timestamp-only changes in docs/ECOSYSTEM-REPORT.md.
+            CHANGED=$(git diff -U0 -- docs/ECOSYSTEM-REPORT.md | grep -E '^[+-][^+-]' | grep -v 'Updated (UTC):' || true)
+            if [ -n "$CHANGED" ]; then
+              git config user.name "w1zardz"
+              git config user.email "28670589+w1zardz@users.noreply.github.com"
+              git add -- docs/ecosystem-status.json docs/ECOSYSTEM-REPORT.md
+              git commit -m "Обновить отчёт мониторинга экосистемы GoXLR" -- docs/ecosystem-status.json docs/ECOSYSTEM-REPORT.md
+              git push
+            else
+              echo "Only timestamp changed; skipping commit."
+            fi
+          fi

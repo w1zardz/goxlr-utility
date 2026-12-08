@@ -90,7 +90,7 @@ impl Player {
             hint.with_extension(extension_str);
         }
 
-        let media_source = Box::new(File::open(file).unwrap());
+        let media_source = Box::new(File::open(file)?);
         let stream = MediaSourceStream::new(media_source, Default::default());
 
         let format_options = Default::default();
@@ -218,198 +218,235 @@ impl Player {
 
         let mut mono_playback = false;
 
-        // Keep the decoder and output stream alive when looping. Re-opening either at every EOF
-        // leaves the output callback without data and produces an audible gap.
+        // Keep the decoder and output stream alive when looping or restarting. Re-opening either
+        // at EOF leaves the output callback without data and drops rapid restarts during flush.
         let loop_start = first_frame.unwrap_or_default();
 
-        // Loop over the input file..
-        let result = 'main: loop {
-            let packet = match reader.next_packet() {
-                Ok(packet) => packet,
-                Err(err) => {
-                    if looping
-                        && !self.stopping.load(Ordering::Relaxed)
-                        && matches!(&err, Error::IoError(error) if error.kind() == UnexpectedEof)
-                    {
-                        let seek_time = SeekTo::TimeStamp {
-                            ts: loop_start,
-                            track_id,
-                        };
-
-                        match reader.seek(SeekMode::Accurate, seek_time) {
-                            Ok(seeked_to) => {
-                                decoder.reset();
-                                samples_processed = seeked_to.actual_ts * channels as u64;
-                                continue;
-                            }
-                            Err(seek_error) => break Err(seek_error),
-                        }
-                    }
-                    break Err(err);
-                }
-            };
-
-            if packet.track_id() != track_id {
-                // Doesn't belong to us.
-                continue;
-            }
-
-            match decoder.decode(&packet) {
-                Ok(decoded) => {
-                    // Is this the first decoded packet?
-                    if audio_output.is_none() && sample_buffer.is_none() {
-                        let spec = *decoded.spec();
-                        let mut output_spec = spec;
-
-                        // This is a mono audio file, we need to replace the spec with a Stereo
-                        // spec, then during processing, duplicate and interlace the samples.
-                        if spec.channels.count() == 1 {
-                            mono_playback = true;
-                            output_spec = SignalSpec::new_with_layout(spec.rate, Layout::Stereo);
-                        }
-
-                        let capacity = decoded.capacity() as u64;
-                        sample_buffer = Some(SampleBuffer::<f32>::new(capacity, spec));
-
-                        if !self.process_only {
-                            let audio_spec = AudioSpecification {
-                                device: self.device.clone(),
-                                spec: output_spec,
-                                buffer: capacity as usize,
+        let result = 'playback: loop {
+            let decode_result = 'main: loop {
+                let packet = match reader.next_packet() {
+                    Ok(packet) => packet,
+                    Err(err) => {
+                        let is_eof =
+                            matches!(&err, Error::IoError(error) if error.kind() == UnexpectedEof);
+                        if is_eof
+                            && !self.stopping.load(Ordering::Relaxed)
+                            && (looping || self.restart_track.swap(false, Ordering::AcqRel))
+                        {
+                            let seek_time = SeekTo::TimeStamp {
+                                ts: loop_start,
+                                track_id,
                             };
 
-                            audio_output.replace(get_output(audio_spec)?);
+                            match reader.seek(SeekMode::Accurate, seek_time) {
+                                Ok(seeked_to) => {
+                                    decoder.reset();
+                                    samples_processed = seeked_to.actual_ts * channels as u64;
+                                    continue;
+                                }
+                                Err(seek_error) => break Err(seek_error),
+                            }
                         }
+                        break Err(err);
                     }
+                };
 
-                    if let Some(ref mut buf) = sample_buffer {
-                        // Grab out the samples..
-                        buf.copy_interleaved_ref(decoded);
-                        let mut samples = buf.samples().to_vec();
+                if packet.track_id() != track_id {
+                    // Doesn't belong to us.
+                    continue;
+                }
 
-                        if mono_playback {
-                            let mut buffer = vec![];
-                            samples.iter().for_each(|s| {
-                                buffer.push(*s);
-                                buffer.push(*s)
-                            });
-                            samples = buffer;
+                match decoder.decode(&packet) {
+                    Ok(decoded) => {
+                        // Is this the first decoded packet?
+                        if audio_output.is_none() && sample_buffer.is_none() {
+                            let spec = *decoded.spec();
+                            let mut output_spec = spec;
+
+                            // This is a mono audio file, we need to replace the spec with a Stereo
+                            // spec, then during processing, duplicate and interlace the samples.
+                            if spec.channels.count() == 1 {
+                                mono_playback = true;
+                                output_spec =
+                                    SignalSpec::new_with_layout(spec.rate, Layout::Stereo);
+                            }
+
+                            let capacity = decoded.capacity() as u64;
+                            sample_buffer = Some(SampleBuffer::<f32>::new(capacity, spec));
+
+                            if !self.process_only {
+                                let audio_spec = AudioSpecification {
+                                    device: self.device.clone(),
+                                    spec: output_spec,
+                                    buffer: capacity as usize,
+                                };
+
+                                audio_output.replace(get_output(audio_spec)?);
+                            }
                         }
 
-                        if let Some(ref mut ebu_r128) = ebu_r128 {
-                            ebu_r128.add_frames_f32(samples.as_slice())?;
+                        if let Some(ref mut buf) = sample_buffer {
+                            // Grab out the samples..
+                            buf.copy_interleaved_ref(decoded);
+                            let mut samples = buf.samples().to_vec();
+
+                            if mono_playback {
+                                let mut buffer = Vec::with_capacity(samples.len() * 2);
+                                for &s in &samples {
+                                    buffer.push(s);
+                                    buffer.push(s);
+                                }
+                                samples = buffer;
+                            }
+
+                            if let Some(ref mut ebu_r128) = ebu_r128 {
+                                ebu_r128.add_frames_f32(samples.as_slice())?;
+                                samples_processed += samples.len() as u64;
+
+                                let progress =
+                                    Player::processed(frames, samples_processed, channels);
+                                if self.progress.load(Ordering::Relaxed) != progress {
+                                    self.progress.store(progress, Ordering::Relaxed);
+                                }
+
+                                // Skip straight to the next packet..
+                                continue;
+                            }
+
+                            // Apply any gain to the samples..
+                            if let Some(gain) = self.gain {
+                                for sample in samples.iter_mut() {
+                                    *sample *= gain as f32;
+                                }
+                            }
+
+                            if self.stopping.load(Ordering::Relaxed) {
+                                if self.force_stop.load(Ordering::Relaxed) {
+                                    // Don't care about the buffer, just end it.
+                                    debug!("Force Stop Requested, terminating.");
+                                    break 'main Ok(());
+                                }
+
+                                if let Some(fade_amount) = fade_amount {
+                                    for sample in samples.iter_mut() {
+                                        *sample *= self.volume;
+
+                                        // Has the fade amount dropped below 0?
+                                        self.volume -= fade_amount;
+                                        if self.volume < 0.0 {
+                                            break 'main Ok(());
+                                        }
+                                    }
+                                } else {
+                                    // No fade duration, clear out sample buffer and end.
+                                    debug!("Stop Requested, No Fade Out set, Stopping Playback.");
+                                    break 'main Ok(());
+                                }
+                            }
+
+                            // Flush the samples to the Audio Stream without panicking on closed output.
+                            if let Some(audio_output) = &mut audio_output {
+                                audio_output.write(&samples)?;
+                            }
+
                             samples_processed += samples.len() as u64;
 
+                            // Calculate the Current Processing Percent..
                             let progress = Player::processed(frames, samples_processed, channels);
                             if self.progress.load(Ordering::Relaxed) != progress {
                                 self.progress.store(progress, Ordering::Relaxed);
                             }
 
-                            // Skip straight to the next packet..
-                            continue;
-                        }
-
-                        // Apply any gain to the samples..
-                        if let Some(gain) = self.gain {
-                            for sample in samples.iter_mut() {
-                                *sample *= gain as f32;
-                            }
-                        }
-
-                        if self.stopping.load(Ordering::Relaxed) {
-                            if self.force_stop.load(Ordering::Relaxed) {
-                                // Don't care about the buffer, just end it.
-                                debug!("Force Stop Requested, terminating.");
-                                break 'main Ok(());
-                            }
-
-                            if let Some(fade_amount) = fade_amount {
-                                // Technically, this is a little weird, we don't do a 'per-channel' check on the samples,
-                                // so each channel will have a slightly different volume, for now it's small enough to not
-                                // actually notice :p
-
-                                for sample in samples.iter_mut() {
-                                    *sample *= self.volume;
-
-                                    // Has the fade amount dropped below 0?
-                                    self.volume -= fade_amount;
-                                    if self.volume < 0.0 {
-                                        break 'main Ok(());
-                                    }
-                                }
-                            } else {
-                                // No fade duration, clear out sample buffer and end.
-                                debug!("Stop Requested, No Fade Out set, Stopping Playback.");
-                                break 'main Ok(());
-                            }
-                        }
-
-                        // Flush the samples to the Audio Stream..
-                        if let Some(audio_output) = &mut audio_output {
-                            audio_output.write(&samples).unwrap()
-                        }
-
-                        samples_processed += samples.len() as u64;
-
-                        // Calculate the Current Processing Percent..
-                        let progress = Player::processed(frames, samples_processed, channels);
-                        if self.progress.load(Ordering::Relaxed) != progress {
-                            self.progress.store(progress, Ordering::Relaxed);
-                        }
-
-                        if let Some(stop_sample) = stop_sample
-                            && samples_processed >= stop_sample
-                        {
-                            if looping && !self.stopping.load(Ordering::Relaxed) {
+                            if !self.stopping.load(Ordering::Relaxed)
+                                && self.restart_track.swap(false, Ordering::AcqRel)
+                            {
                                 let seek_time = SeekTo::TimeStamp {
                                     ts: loop_start,
                                     track_id,
                                 };
-
-                                match reader.seek(SeekMode::Accurate, seek_time) {
+                                samples_processed = match reader.seek(SeekMode::Accurate, seek_time)
+                                {
                                     Ok(seeked_to) => {
                                         decoder.reset();
-                                        samples_processed = seeked_to.actual_ts * channels as u64;
-                                        continue 'main;
+                                        seeked_to.actual_ts * channels as u64
                                     }
-                                    Err(error) => break 'main Err(error),
-                                }
+                                    Err(e) => {
+                                        debug!("Error Seeking: {}", e);
+                                        0
+                                    }
+                                };
+                                continue 'main;
                             }
-                            break Ok(());
-                        }
 
-                        if self.restart_track.load(Ordering::Relaxed) {
-                            // We've been prompted to restart the current track..
-                            let start_frame = first_frame.unwrap_or_default();
+                            if let Some(stop_sample) = stop_sample
+                                && samples_processed >= stop_sample
+                            {
+                                if !self.stopping.load(Ordering::Relaxed)
+                                    && (looping || self.restart_track.swap(false, Ordering::AcqRel))
+                                {
+                                    let seek_time = SeekTo::TimeStamp {
+                                        ts: loop_start,
+                                        track_id,
+                                    };
 
-                            let seek_time = SeekTo::TimeStamp {
-                                ts: start_frame,
-                                track_id,
-                            };
-
-                            // Seek the reader backwards to the start..
-                            samples_processed = match reader.seek(SeekMode::Accurate, seek_time) {
-                                Ok(seeked_to) => seeked_to.actual_ts * channels as u64,
-                                Err(e) => {
-                                    debug!("Error Seeking: {}", e);
-                                    0
+                                    match reader.seek(SeekMode::Accurate, seek_time) {
+                                        Ok(seeked_to) => {
+                                            decoder.reset();
+                                            samples_processed =
+                                                seeked_to.actual_ts * channels as u64;
+                                            continue 'main;
+                                        }
+                                        Err(error) => break 'main Err(error),
+                                    }
                                 }
-                            };
-
-                            // Set the back to FALSE
-                            self.restart_track.store(false, Ordering::Relaxed);
+                                break 'main Ok(());
+                            }
                         }
                     }
+                    Err(err) => break Err(err),
                 }
-                Err(err) => break Err(err),
+            };
+
+            if !self.force_stop.load(Ordering::Relaxed)
+                && let Some(ref mut audio_output) = audio_output
+            {
+                // Flush the remaining ring-buffer samples unless forced to stop.
+                audio_output.flush();
             }
+
+            // Catch rapid PlayNext presses that arrived while draining the playback ring buffer.
+            let ended_cleanly = match &decode_result {
+                Ok(()) => true,
+                Err(Error::IoError(err)) if err.kind() == UnexpectedEof => true,
+                Err(_) => false,
+            };
+            if ended_cleanly
+                && !self.process_only
+                && !self.stopping.load(Ordering::Relaxed)
+                && !self.force_stop.load(Ordering::Relaxed)
+                && self.restart_track.swap(false, Ordering::AcqRel)
+            {
+                let seek_time = SeekTo::TimeStamp {
+                    ts: loop_start,
+                    track_id,
+                };
+                match reader.seek(SeekMode::Accurate, seek_time) {
+                    Ok(seeked_to) => {
+                        decoder.reset();
+                        samples_processed = seeked_to.actual_ts * channels as u64;
+                        // Re-open the output stream cleanly if flush paused it.
+                        if let Some(mut output) = audio_output.take() {
+                            output.stop();
+                        }
+                        sample_buffer = None;
+                        continue 'playback;
+                    }
+                    Err(seek_error) => break 'playback Err(seek_error),
+                }
+            }
+
+            break 'playback decode_result;
         };
-        if !self.force_stop.load(Ordering::Relaxed)
-            && let Some(ref mut audio_output) = audio_output
-        {
-            // We should always flush the last samples, unless forced to stop
-            audio_output.flush();
-        }
 
         // Stop the playback handler..
         if let Some(mut audio_output) = audio_output {
@@ -497,4 +534,16 @@ pub struct PlayerState {
 
     // Specifically for calculating the gain..
     pub calculated_gain: Arc<AtomicF64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Player;
+    use std::path::PathBuf;
+
+    #[test]
+    fn new_returns_err_instead_of_panicking_for_missing_file() {
+        let missing = PathBuf::from("nonexistent_goxlr_sample_file_12345.wav");
+        assert!(Player::new(&missing, None, None, None, None, None).is_err());
+    }
 }

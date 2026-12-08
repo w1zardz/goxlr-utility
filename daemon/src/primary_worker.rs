@@ -1,5 +1,5 @@
 use crate::device::Device;
-use crate::events::EventTriggers;
+use crate::events::{EventTriggers, is_allowed_activator};
 use crate::files::extract_defaults;
 use crate::firmware::firmware_update::{
     FirmwareMessages, FirmwareRequest, FirmwareUpdateDevice, FirmwareUpdateSettings,
@@ -101,9 +101,10 @@ pub async fn spawn_usb_handler(
     let detection_sleep = sleep(Duration::from_millis(0));
     tokio::pin!(detection_sleep);
 
-    // Create the State update Sleep Timer..
-    let update_duration = Duration::from_millis(50);
-    let update_sleep = sleep(update_duration);
+    // Create the State update Sleep Timer (50ms when active, 250ms when idle)..
+    let fast_update_duration = Duration::from_millis(50);
+    let idle_update_duration = Duration::from_millis(250);
+    let update_sleep = sleep(fast_update_duration);
     tokio::pin!(update_sleep);
 
     // Timer for checking whether the UI App has appeared
@@ -154,20 +155,9 @@ pub async fn spawn_usb_handler(
                             state.status.progress = 0;
                             change_found = true;
                         } else {
-                            // We don't have a state for this device, set one.
-                            let status = FirmwareStatus {
-                                state: status,
-                                progress: 0,
-                                error: None
-                            };
-
-                            // Only create this if the serial is present..
+                            // Only log if the firmware entry wasn't initialized yet instead of panicking.
                             if devices.contains_key(&serial) {
-                                // Get the current status..
-                                let state = devices_firmware.get_mut(&serial).unwrap();
-                                state.status = status;
-
-                                change_found = true;
+                                warn!("Update state received before firmware state was registered for {}", serial);
                             }
                         }
                     }
@@ -233,6 +223,8 @@ pub async fn spawn_usb_handler(
                 }
             }
             () = &mut detection_sleep => {
+                let now = Instant::now();
+                ignore_list.retain(|_, expires| *expires > now);
                 if let Some(device) = find_new_device(&daemon_status, &ignore_list) {
                     let existing_serials: Vec<String> = get_all_serials(&devices);
                     let bus_number = device.bus_number();
@@ -273,18 +265,28 @@ pub async fn spawn_usb_handler(
                 detection_sleep.as_mut().reset(tokio::time::Instant::now() + detection_duration);
             },
             () = &mut update_sleep => {
+                let mut needs_fast = false;
                 for device in devices.values_mut() {
                     let updated = device.update_state().await;
 
                     if let Ok(result) = updated {
-                        change_found = result;
+                        change_found |= result;
                     }
 
                     if let Err(error) = updated {
                         warn!("Error Received from {} while updating state: {}", device.serial(), error);
                     }
+
+                    if device.needs_fast_update() {
+                        needs_fast = true;
+                    }
                 }
-                update_sleep.as_mut().reset(tokio::time::Instant::now() + update_duration);
+                let next_interval = if needs_fast {
+                    fast_update_duration
+                } else {
+                    idle_update_duration
+                };
+                update_sleep.as_mut().reset(tokio::time::Instant::now() + next_interval);
             },
             () = &mut app_sleep => {
                 if get_app_path(&mut app_check) {
@@ -317,6 +319,10 @@ pub async fn spawn_usb_handler(
 
                     if let Err(error) = result {
                         warn!("Error Received from {}: {}", device.serial(), error);
+                    }
+
+                    if device.needs_fast_update() {
+                        update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
                     }
                 } else {
                     warn!("Cannot find registered device with serial: {}", serial);
@@ -474,14 +480,23 @@ pub async fn spawn_usb_handler(
                             }
                             DaemonCommand::SetActivatorPath(path) => {
                                 if let Some(path) = path {
-                                    settings.set_activate(Some(path.to_string_lossy().to_string())).await;
-                                    settings.save().await;
+                                    let raw = path.to_string_lossy().to_string();
+                                    if !is_allowed_activator(&raw) {
+                                        let _ = sender.send(Err(anyhow!(
+                                            "Activator path must point to the GoXLR Utility UI executable"
+                                        )));
+                                    } else {
+                                        settings.set_activate(Some(raw)).await;
+                                        settings.save().await;
+                                        change_found = true;
+                                        let _ = sender.send(Ok(()));
+                                    }
                                 } else {
                                     settings.set_activate(None).await;
                                     settings.save().await;
+                                    change_found = true;
+                                    let _ = sender.send(Ok(()));
                                 }
-                                change_found = true;
-                                let _ = sender.send(Ok(()));
                             }
                             DaemonCommand::HandleMacOSAggregates(value) => {
                                 settings.set_macos_handle_aggregates(value).await;
@@ -506,6 +521,9 @@ pub async fn spawn_usb_handler(
                             };
                             let _ = sender.send(result);
                             change_found = true;
+                            if device.needs_fast_update() {
+                                update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
+                            }
                         } else {
                             let _ = sender.send(Err(anyhow!("Device {} is not connected", serial)));
                         }
@@ -634,18 +652,19 @@ pub async fn spawn_usb_handler(
             )
             .await;
 
-            // Convert them to JSON..
-            let json_old = serde_json::to_value(&daemon_status).unwrap();
-            let json_new = serde_json::to_value(&new_status).unwrap();
+            // Only serialize and diff full DaemonStatus when at least one UI subscriber is listening.
+            if broadcast_tx.receiver_count() > 0 {
+                let json_old = serde_json::to_value(&daemon_status).unwrap();
+                let json_new = serde_json::to_value(&new_status).unwrap();
 
-            let patch = diff(&json_old, &json_new);
+                let patch = diff(&json_old, &json_new);
 
-            // Only send a patch if something has changed..
-            if !patch.0.is_empty() {
-                let _ = broadcast_tx.send(PatchEvent { data: patch });
+                // Only send a patch if something has changed..
+                if !patch.0.is_empty() {
+                    let _ = broadcast_tx.send(PatchEvent { data: patch });
+                }
             }
 
-            // Send the patch to the tokio broadcaster, for handling by clients..
             daemon_status = new_status;
         }
     }

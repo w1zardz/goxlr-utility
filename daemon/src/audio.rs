@@ -253,6 +253,17 @@ impl AudioHandler {
         }
     }
 
+    pub fn has_active_streams(&self) -> bool {
+        for bank in SampleBank::iter() {
+            for button in SampleButtons::iter() {
+                if self.active_streams[bank][button].is_some() {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub async fn check_playing(&mut self) -> bool {
         let mut state_changed = false;
 

@@ -163,16 +163,14 @@ impl AudioOutput for CpalPlayback {
                 return Ok(());
             }
 
-            // So, first problem we run into here, is that our samples are already
-            // interleaved, and our resampler expects them to not be, so lets split them.
-            resampler.input[0] = resampler.input_buffer.iter().step_by(2).copied().collect();
-            resampler.input[1] = resampler
-                .input_buffer
-                .iter()
-                .skip(1)
-                .step_by(2)
-                .copied()
-                .collect();
+            // De-interleave in-place into pre-allocated per-channel buffers (zero per-chunk allocs).
+            let (left, right) = resampler.input.split_at_mut(1);
+            left[0].clear();
+            right[0].clear();
+            for pair in resampler.input_buffer.chunks_exact(2) {
+                left[0].push(pair[0]);
+                right[0].push(pair[1]);
+            }
 
             // Attempt to perform the resample
             let result = resampler.resampler.process_into_buffer(
