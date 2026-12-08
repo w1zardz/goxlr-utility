@@ -77,7 +77,10 @@ pub async fn start_firmware_update(settings: FirmwareUpdateSettings) {
     // So we go either one of two ways here, if there's a problem, we set the update as 'Paused' with
     // the file_info, and the UI can then send a 'Continue' if the user is happy with the info, otherwise
     // we just go with the update.
-    if !settings.force && (file_info.version <= device.current_firmware) {
+    // Always require explicit confirmation for user-provided local files (as well as downgrades/re-flashes)
+    // unless `force` was explicitly requested.
+    let user_file = settings.file.is_some();
+    if !settings.force && (user_file || file_info.version <= device.current_firmware) {
         warn!(
             "Pausing, File: {}, Current: {}",
             file_info.version, device.current_firmware

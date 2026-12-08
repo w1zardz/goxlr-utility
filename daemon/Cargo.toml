@@ -102,6 +102,7 @@ dunce = "1.0.5"
 windows-args = "0.2.0"
 
 winreg = { workspace = true }
+widestring = "1.2.0"
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_UI_Shell",
@@ -111,7 +112,10 @@ windows = { workspace = true, features = [
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",
     "Win32_System_Shutdown",
-    "Win32_System_RemoteDesktop"
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+    "Win32_Security",
+    "Win32_Security_Authorization"
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

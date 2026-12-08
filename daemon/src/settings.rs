@@ -3,17 +3,39 @@ use crate::profile::DEFAULT_PROFILE_NAME;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
 use goxlr_ipc::{FirmwareSource, GoXLRCommand, LogLevel};
+use goxlr_profile_loader::atomic::atomic_write;
 use goxlr_types::VodMode;
 use goxlr_types::VodMode::Routable;
 use log::{debug, error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fs;
 use std::fs::{File, create_dir_all};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::RwLock;
+
+static LOAD_WARNING: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn take_load_warning() -> Option<String> {
+    LOAD_WARNING.lock().ok()?.take()
+}
+
+fn record_load_warning(message: String) {
+    if let Ok(mut slot) = LOAD_WARNING.lock() {
+        *slot = Some(message);
+    }
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = OsString::from(path.as_os_str());
+    name.push(".");
+    name.push(suffix);
+    PathBuf::from(name)
+}
 
 #[derive(Debug, Clone)]
 pub struct SettingsHandle {
@@ -730,16 +752,29 @@ impl Settings {
 
                 match settings {
                     Ok(settings) => Ok(Some(settings)),
-                    Err(_) => {
-                        // Something's gone wrong loading the settings, rather than immediately
-                        // exiting, we'll try to backup the original file, and reload the defaults.
-                        let mut backup = PathBuf::from(path);
-                        backup.set_extension(".failed");
+                    Err(err) => {
+                        let stamp = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .map(|d| d.as_secs())
+                            .unwrap_or(0);
+                        let failed_copy = with_suffix(path, &format!("failed-{stamp}"));
+                        let _ = fs::copy(path, &failed_copy);
 
-                        let copy_result = fs::copy(path, backup);
-                        println!("{copy_result:?}");
+                        let backup = with_suffix(path, "bak");
+                        if let Ok(bak_file) = File::open(&backup)
+                            && let Ok(restored) = serde_json::from_reader::<_, Settings>(bak_file)
+                        {
+                            record_load_warning(format!(
+                                "Settings file {:?} was corrupt ({err}); preserved as {:?} and recovered from {:?}",
+                                path, failed_copy, backup
+                            ));
+                            return Ok(Some(restored));
+                        }
 
-                        println!("Error Loading configuration, loading defaults.");
+                        record_load_warning(format!(
+                            "Settings file {:?} was corrupt ({err}); preserved as {:?} and falling back to defaults",
+                            path, failed_copy
+                        ));
                         Ok(None)
                     }
                 }
@@ -753,7 +788,7 @@ impl Settings {
     }
 
     pub fn write(&self, path: &Path) -> Result<()> {
-        debug!("Saving Settings");
+        debug!("Saving Settings atomically");
         if let Some(parent) = path.parent()
             && let Err(e) = create_dir_all(parent)
             && e.kind() != ErrorKind::AlreadyExists
@@ -764,28 +799,19 @@ impl Settings {
             ))?;
         }
 
-        let mut tmp_file_name = path.to_path_buf();
-        tmp_file_name.set_extension("tmp");
-        if tmp_file_name.exists() {
-            debug!("Temporary file already exists? Removing.");
-            fs::remove_file(&tmp_file_name)?;
-        }
+        atomic_write(path, |file| {
+            serde_json::to_writer_pretty(file, self)?;
+            Ok(())
+        })?;
 
-        debug!("Creating Temporary Save File: {:?}", tmp_file_name);
-        let temp_file = File::create(&tmp_file_name)?;
-        serde_json::to_writer_pretty(&temp_file, self)?;
-        temp_file.sync_all()?;
-        drop(temp_file);
-
-        debug!("Save Complete and synced, renaming to {:?}", path);
-        if path.exists() {
-            debug!("Target exists, removing..");
-            fs::remove_file(path).unwrap_or_else(|e| {
-                warn!("Error Removing File: {}", e);
-            });
+        // Keep a verified last-good backup alongside settings.json for crash recovery.
+        let backup = with_suffix(path, "bak");
+        if let Err(e) = atomic_write(&backup, |file| {
+            serde_json::to_writer_pretty(file, self)?;
+            Ok(())
+        }) {
+            warn!("Unable to update settings backup {:?}: {}", backup, e);
         }
-        debug!("Renaming {:?} to {:?}", tmp_file_name, path);
-        fs::rename(tmp_file_name, path)?;
 
         debug!("Settings Saved.");
         Ok(())

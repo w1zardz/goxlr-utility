@@ -388,6 +388,20 @@ pub fn create_path(path: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn validate_file_stem(name: &str) -> Result<()> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains('\0')
+        || name.chars().any(|c| c.is_control())
+    {
+        bail!("Invalid file name: {:?}", name);
+    }
+    Ok(())
+}
+
 pub fn can_create_new_file(path: PathBuf) -> Result<()> {
     if let Some(parent) = path.parent()
         && !parent.exists()
@@ -471,9 +485,20 @@ pub fn extract_defaults(file_type: PathTypes, path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::find_file_in_path;
+    use super::{find_file_in_path, validate_file_stem};
     use std::fs;
     use std::path::PathBuf;
+
+    #[test]
+    fn validate_file_stem_rejects_traversal_and_allows_normal_names() {
+        assert!(validate_file_stem("Color").is_ok());
+        assert!(validate_file_stem("02.03.2026 + fresh air obs").is_ok());
+        assert!(validate_file_stem("").is_err());
+        assert!(validate_file_stem("..").is_err());
+        assert!(validate_file_stem("../escape").is_err());
+        assert!(validate_file_stem("a\\b").is_err());
+        assert!(validate_file_stem("a/b").is_err());
+    }
 
     #[test]
     fn find_file_in_path_escapes_glob_chars_and_blocks_traversal() {

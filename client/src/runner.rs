@@ -21,6 +21,7 @@ use goxlr_types::{ChannelName, DeviceType, FaderName, InputDevice, MicrophoneTyp
 use interprocess::local_socket::tokio::prelude::LocalSocketStream;
 use interprocess::local_socket::traits::tokio::Stream;
 use interprocess::local_socket::{GenericFilePath, GenericNamespaced, ToFsName, ToNsName};
+use std::time::{Duration, Instant};
 use strum::IntoEnumIterator;
 
 static SOCKET_PATH: &str = "/tmp/goxlr.socket";
@@ -93,6 +94,15 @@ pub async fn run_cli() -> Result<()> {
         Some(command) => {
             match command {
                 SubCommands::Microphone { command } => match command {
+                    MicrophoneCommands::LevelTest { duration, interval } => {
+                        run_microphone_level_test(
+                            &mut client,
+                            &serial,
+                            Duration::from_secs(*duration),
+                            Duration::from_millis(*interval),
+                        )
+                        .await?;
+                    }
                     MicrophoneCommands::Equaliser { command } => match command {
                         EqualiserCommands::Frequency { frequency, value } => {
                             client
@@ -1179,4 +1189,114 @@ fn print_mixer_info(mixer: &MixerStatus) {
         println!();
     }
     println!("{}", "-".repeat(table_width));
+}
+
+#[derive(Debug, PartialEq)]
+struct MicLevelStats {
+    sample_count: usize,
+    noise_floor_p10: f64,
+    median_p50: f64,
+    speech_peak_p95: f64,
+    maximum: f64,
+    dynamic_range: f64,
+    near_clipping: usize,
+}
+
+fn percentile(sorted: &[f64], p: f64) -> f64 {
+    if sorted.is_empty() {
+        return -72.0;
+    }
+    let idx = ((sorted.len() - 1) as f64 * p).round() as usize;
+    sorted[idx.min(sorted.len() - 1)]
+}
+
+fn analyse_mic_levels(mut levels: Vec<f64>) -> Option<MicLevelStats> {
+    levels.retain(|v| v.is_finite());
+    if levels.is_empty() {
+        return None;
+    }
+    levels.sort_by(f64::total_cmp);
+    let noise_floor_p10 = percentile(&levels, 0.10);
+    let median_p50 = percentile(&levels, 0.50);
+    let speech_peak_p95 = percentile(&levels, 0.95);
+    let maximum = *levels.last().unwrap();
+    let near_clipping = levels.iter().filter(|&&v| v >= -3.0).count();
+    Some(MicLevelStats {
+        sample_count: levels.len(),
+        noise_floor_p10,
+        median_p50,
+        speech_peak_p95,
+        maximum,
+        dynamic_range: (speech_peak_p95 - noise_floor_p10).max(0.0),
+        near_clipping,
+    })
+}
+
+fn mic_gain_advice(stats: &MicLevelStats) -> &'static str {
+    if stats.near_clipping > 0 || stats.maximum >= -2.0 {
+        "Too hot (clipping risk): reduce mic gain by 2-4 dB."
+    } else if stats.speech_peak_p95 > -8.0 {
+        "Slightly hot: consider reducing mic gain by 1-2 dB for safer headroom."
+    } else if stats.speech_peak_p95 < -22.0 {
+        "Too quiet: increase mic gain by 3-6 dB (or move closer to capsule)."
+    } else {
+        "Healthy broadcast headroom (-18 to -8 dBFS speech peaks)."
+    }
+}
+
+async fn run_microphone_level_test(
+    client: &mut Box<dyn Client>,
+    serial: &str,
+    duration: Duration,
+    interval: Duration,
+) -> Result<()> {
+    println!(
+        "Mic Lab: measuring for {}s (interval {}ms) — speak normally with brief pauses...",
+        duration.as_secs(),
+        interval.as_millis()
+    );
+
+    let started = Instant::now();
+    let mut levels = Vec::new();
+    while started.elapsed() < duration {
+        levels.push(client.mic_level(serial).await?);
+        tokio::time::sleep(interval).await;
+    }
+
+    let Some(stats) = analyse_mic_levels(levels) else {
+        bail!("Mic Lab received no valid microphone level samples");
+    };
+
+    let suggested_gate = (stats.noise_floor_p10 + 6.0).clamp(-59.0, -20.0).round() as i8;
+    println!("\nMic Lab Results ({} samples):", stats.sample_count);
+    println!("  Noise floor (P10): {:>6.1} dBFS", stats.noise_floor_p10);
+    println!("  Median (P50):      {:>6.1} dBFS", stats.median_p50);
+    println!("  Speech peak (P95): {:>6.1} dBFS", stats.speech_peak_p95);
+    println!("  Maximum sample:    {:>6.1} dBFS", stats.maximum);
+    println!("  Dynamic range:     {:>6.1} dB", stats.dynamic_range);
+    println!("  Near-clip (>=-3):  {} sample(s)", stats.near_clipping);
+    println!("  Suggested gate:    ~{} dB (P10 + 6 dB)", suggested_gate);
+    println!("  Assessment:        {}", mic_gain_advice(&stats));
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{analyse_mic_levels, mic_gain_advice};
+
+    #[test]
+    fn analyses_mic_levels_and_reports_headroom() {
+        let samples = vec![
+            -58.0, -56.0, -54.0, -30.0, -24.0, -20.0, -18.0, -16.0, -14.0, -12.0,
+        ];
+        let stats = analyse_mic_levels(samples).expect("valid stats");
+        assert_eq!(stats.sample_count, 10);
+        assert_eq!(stats.near_clipping, 0);
+        assert!(stats.speech_peak_p95 <= -12.0);
+        assert!(mic_gain_advice(&stats).contains("Healthy"));
+
+        let hot = analyse_mic_levels(vec![-40.0, -10.0, -1.5]).expect("hot stats");
+        assert_eq!(hot.near_clipping, 1);
+        assert!(mic_gain_advice(&hot).contains("Too hot"));
+    }
 }

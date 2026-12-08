@@ -49,7 +49,7 @@ use goxlr_usb::colouring::ColourTargets;
 
 use crate::audio::{AudioFile, AudioHandler};
 use crate::device::CurrentState;
-use crate::files::can_create_new_file;
+use crate::files::{can_create_new_file, validate_file_stem};
 
 pub const DEFAULT_PROFILE_NAME: &str = "Default";
 const DEFAULT_PROFILE: &[u8] = include_bytes!("../profiles/Default.goxlr");
@@ -62,6 +62,7 @@ pub struct ProfileAdapter {
 
 impl ProfileAdapter {
     pub fn from_named(name: String, directory: &Path) -> Result<Self> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlr"));
 
         if path.is_file() {
@@ -87,16 +88,24 @@ impl ProfileAdapter {
     }
 
     pub fn can_create_new_file(name: String, directory: &Path) -> Result<()> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlr"));
         can_create_new_file(path)
     }
 
     pub fn save_as(&mut self, name: String, directory: &Path, overwrite: bool) -> Result<()> {
+        validate_file_stem(&name)?;
+        let path = directory.join(format!("{name}.goxlr"));
+        if !overwrite && path.is_file() {
+            return Err(anyhow!("Profile exists, will not overwrite"));
+        }
+        self.profile.save(path)?;
         self.name = name;
-        self.save(directory, overwrite)
+        Ok(())
     }
 
     pub fn save(&mut self, directory: &Path, overwrite: bool) -> Result<()> {
+        validate_file_stem(&self.name)?;
         let name = &self.name;
         let path = directory.join(format!("{name}.goxlr"));
         if !overwrite && path.is_file() {
@@ -108,12 +117,14 @@ impl ProfileAdapter {
     }
 
     pub fn write_preset(&mut self, name: String, directory: &Path) -> Result<()> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.preset"));
         self.profile.save_preset(path)?;
         Ok(())
     }
 
     pub fn delete_profile(&mut self, name: String, directory: &Path) -> Result<()> {
+        validate_file_stem(&name)?;
         let path = directory.join(format!("{name}.goxlr"));
         if path.is_file() {
             remove_file(path)?;

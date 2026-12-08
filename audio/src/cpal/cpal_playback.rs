@@ -167,7 +167,7 @@ impl AudioOutput for CpalPlayback {
             let (left, right) = resampler.input.split_at_mut(1);
             left[0].clear();
             right[0].clear();
-            for pair in resampler.input_buffer.chunks_exact(2) {
+            for pair in resampler.input_buffer.as_chunks::<2>().0 {
                 left[0].push(pair[0]);
                 right[0].push(pair[1]);
             }
