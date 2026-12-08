@@ -57,7 +57,9 @@ impl MonitorTree {
             }
 
             if attr.name == "headphoneMix" {
-                if let Some(mix) = Mix::iter().nth(attr.value.parse::<usize>()? - 1) {
+                if let Some(idx) = attr.value.parse::<usize>()?.checked_sub(1)
+                    && let Some(mix) = Mix::iter().nth(idx)
+                {
                     self.headphone_mix = mix;
                 }
                 continue;

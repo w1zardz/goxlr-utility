@@ -55,8 +55,13 @@ impl TUSBAudioGoXLR {
         let _ = self.handle.close_handle();
         self.stopped.store(true, Ordering::Relaxed);
 
-        if let Some(daemon_identifier) = &*self.daemon_identifier.lock().unwrap() {
-            let _ = self.disconnect_sender.try_send(daemon_identifier.clone());
+        let daemon_identifier = self
+            .daemon_identifier
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        if let Some(daemon_identifier) = daemon_identifier {
+            let _ = self.disconnect_sender.try_send(daemon_identifier);
         }
     }
 
@@ -103,6 +108,13 @@ impl TUSBAudioGoXLR {
         self.handle
             .read_response(3, 0, 0, 1040)
             .is_ok_and(|response| response.len() >= 16)
+    }
+}
+
+impl Drop for TUSBAudioGoXLR {
+    fn drop(&mut self) {
+        self.stopped.store(true, Ordering::Relaxed);
+        let _ = self.handle.close_handle();
     }
 }
 

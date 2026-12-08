@@ -137,6 +137,12 @@ impl GoXLRUSB {
     }
 }
 
+impl Drop for GoXLRUSB {
+    fn drop(&mut self) {
+        self.stopping.store(true, Ordering::Relaxed);
+    }
+}
+
 impl AttachGoXLR for GoXLRUSB {
     fn from_device(
         device: GoXLRDevice,
@@ -246,14 +252,10 @@ impl AttachGoXLR for GoXLRUSB {
                     continue;
                 }
 
-                let event = event_id.clone();
-
-                // Only send an event if we have the capacity to do so..
-                if sender.capacity() > 0 {
-                    if !sender.is_closed() {
-                        sender.send(event).await.expect("Error Sending Event");
-                    } else {
-                        warn!("Sender Closed for {}", event);
+                match sender.try_send(event_id.clone()) {
+                    Ok(()) | Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {}
+                    Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
+                        warn!("Sender Closed for {}", event_id);
                         break;
                     }
                 }
@@ -417,7 +419,18 @@ impl ExecutableGoXLR for GoXLRUSB {
                 };
             }
 
-            debug_assert!(response.len() == response_length as usize);
+            let expected_len = response_length as usize;
+            if response.len() < expected_len {
+                error!(
+                    "Truncated USB payload from GoXLR: header declared {}, received {}",
+                    expected_len,
+                    response.len()
+                );
+                self.pause_polling.store(false, Ordering::Relaxed);
+                self.trigger_disconnect()?;
+                return Err(Error::from(Pipe));
+            }
+            response.truncate(expected_len);
             break;
         }
 

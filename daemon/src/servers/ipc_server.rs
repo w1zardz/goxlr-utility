@@ -9,6 +9,7 @@ use interprocess::local_socket::{
 use log::{debug, info, warn};
 use std::fs;
 use std::path::Path;
+use std::time::Duration;
 
 use crate::Shutdown;
 use crate::primary_worker::DeviceSender;
@@ -29,8 +30,12 @@ async fn ipc_tidy() -> Result<()> {
         SOCKET_PATH.to_fs_name::<GenericFilePath>()?
     };
 
-    let connection = LocalSocketStream::connect(socket_type).await;
-    if connection.is_err() {
+    let connection = tokio::time::timeout(
+        Duration::from_secs(2),
+        LocalSocketStream::connect(socket_type),
+    )
+    .await;
+    let Ok(Ok(connection)) = connection else {
         match cfg!(windows) {
             true => {
                 debug!("Named Pipe not running, continuing..");
@@ -41,13 +46,16 @@ async fn ipc_tidy() -> Result<()> {
             }
         }
         return Ok(());
-    }
+    };
 
     debug!("Connected to socket, seeing if there's a Daemon on the other side..");
-    let connection = connection.unwrap();
 
     let mut socket: Socket<DaemonResponse, DaemonRequest> = Socket::new(connection);
-    if let Err(e) = socket.send(DaemonRequest::Ping).await {
+    let ping_res = tokio::time::timeout(Duration::from_secs(2), socket.send(DaemonRequest::Ping))
+        .await
+        .map_err(|_| anyhow::anyhow!("Timed out pinging existing IPC socket"))
+        .and_then(|res| res.map_err(anyhow::Error::from));
+    if let Err(e) = ping_res {
         match cfg!(windows) {
             true => {
                 debug!("Our named pipe is broken, something is horribly wrong..");
@@ -97,12 +105,20 @@ pub async fn spawn_ipc_server(
     debug!("Running IPC Server..");
     loop {
         tokio::select! {
-            Ok(connection) = listener.accept() => {
-                let socket = Socket::new(connection);
-                let usb_tx = usb_tx.clone();
-                tokio::spawn(async move {
-                    handle_connection(socket, usb_tx).await;
-                });
+            accept_result = listener.accept() => {
+                match accept_result {
+                    Ok(connection) => {
+                        let socket = Socket::new(connection);
+                        let usb_tx = usb_tx.clone();
+                        tokio::spawn(async move {
+                            handle_connection(socket, usb_tx).await;
+                        });
+                    }
+                    Err(e) => {
+                        warn!("IPC accept error (continuing): {}", e);
+                        tokio::time::sleep(Duration::from_millis(50)).await;
+                    }
+                }
             }
             () = shutdown_signal.recv() => {
                 if !cfg!(windows) {

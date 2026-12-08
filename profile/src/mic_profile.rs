@@ -49,6 +49,7 @@ impl MicProfileSettings {
 
         let mut buf = Vec::new();
         loop {
+            buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Empty(ref e)) => {
                     let (name, attributes) = wrap_start_event(e)?;

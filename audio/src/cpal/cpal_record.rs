@@ -1,6 +1,6 @@
 use std::panic::catch_unwind;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use anyhow::{Result, bail};
@@ -15,6 +15,7 @@ use crate::cpal::cpal_config::CpalConfiguration;
 pub struct CpalRecord {
     stream: cpal::Stream,
     stream_closed: Arc<AtomicBool>,
+    dropped_callbacks: Arc<AtomicUsize>,
 
     // Use a shared heap-allocated read buffer (768 KiB) to avoid blowing thread stack..
     buffer_consumer: Consumer<f32>,
@@ -56,17 +57,20 @@ impl OpenInputStream for CpalRecord {
         // Prepare a bool to close the reader if CPAL throws an error..
         let stream_closed = Arc::new(AtomicBool::new(false));
         let stream_closed_inner = stream_closed.clone();
+        let dropped_callbacks = Arc::new(AtomicUsize::new(0));
+        let dropped_callbacks_inner = dropped_callbacks.clone();
 
         let stream = device.build_input_stream(
             &config,
             move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                if let Err(e) = buffer_producer.write(data) {
-                    warn!("Error Writing Samples: {}", e);
+                // Never log or allocate on the real-time audio callback thread.
+                if buffer_producer.write(data).is_err() {
+                    dropped_callbacks_inner.fetch_add(1, Ordering::Relaxed);
                 }
             },
             move |e| {
                 warn!("Error on Recording Stream, Stopping.. {}", e);
-                stream_closed_inner.store(true, Ordering::Relaxed);
+                stream_closed_inner.store(true, Ordering::Release);
             },
             None,
         )?;
@@ -76,6 +80,7 @@ impl OpenInputStream for CpalRecord {
         Ok(Box::new(Self {
             stream,
             stream_closed,
+            dropped_callbacks,
 
             read_buffer: vec![0.0; BUFFER_SIZE].into_boxed_slice(),
             buffer_consumer,
@@ -85,8 +90,13 @@ impl OpenInputStream for CpalRecord {
 
 impl AudioInput for CpalRecord {
     fn read(&mut self) -> Result<Vec<f32>> {
+        let dropped = self.dropped_callbacks.swap(0, Ordering::Relaxed);
+        if dropped > 0 {
+            warn!("Recording ring buffer overflowed ({dropped} callback chunks dropped)");
+        }
+
         // Check if the Stream has been Closed by CPAL..
-        if self.stream_closed.load(Ordering::Relaxed) {
+        if self.stream_closed.load(Ordering::Acquire) {
             bail!("Audio Stream has been closed.");
         }
 

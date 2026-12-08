@@ -2,25 +2,34 @@ use crate::client::Client;
 use crate::{DaemonRequest, DaemonResponse, DaemonStatus, GoXLRCommand, HttpSettings};
 use anyhow::{Result, bail};
 use async_trait::async_trait;
+use std::time::Duration;
 
 #[derive(Debug)]
 pub struct WebClient {
     url: String,
+    http: reqwest::Client,
     status: DaemonStatus,
     http_settings: HttpSettings,
 }
 
 impl WebClient {
     pub fn new(url: String) -> Self {
+        let http = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(3))
+            .timeout(Duration::from_secs(10))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         Self {
             url,
+            http,
             status: DaemonStatus::default(),
             http_settings: Default::default(),
         }
     }
 
     async fn request(&self, request: DaemonRequest) -> anyhow::Result<DaemonResponse> {
-        Ok(reqwest::Client::new()
+        Ok(self
+            .http
             .post(&self.url)
             .json(&request)
             .send()

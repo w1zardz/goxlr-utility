@@ -130,6 +130,7 @@ impl ColourMap {
                 .last()
                 .map(|s| usize::from_str(&s.to_string()))
                 .transpose()?
+                && index < color_list.len()
             {
                 color_list[index] = Some(Colour::new(&attribute.value)?);
             }
@@ -219,7 +220,7 @@ impl ColourMap {
 
     pub fn colour_or_default(&self, index: u8) -> &Colour {
         if let Some(colour_list) = &self.colour_list
-            && let Some(colour) = &colour_list[index as usize]
+            && let Some(Some(colour)) = colour_list.get(index as usize)
         {
             return colour;
         }
@@ -288,8 +289,13 @@ impl ColourMap {
     }
 
     pub fn set_colour(&mut self, index: usize, input: Colour) {
+        if index >= 3 {
+            return;
+        }
         if let Some(colour) = &mut self.colour_list {
-            colour[index] = Some(input);
+            if let Some(slot) = colour.get_mut(index) {
+                *slot = Some(input);
+            }
         } else {
             // Apparently the colour list isn't defined, it should be, but whatever..
             let mut default = Vec::new();
@@ -363,7 +369,7 @@ impl Colour {
             return Ok(DEFAULT_COLOUR);
         };
 
-        if argb.len() != 8 {
+        if !argb.is_ascii() || argb.len() != 8 {
             return Err(ParseError::InvalidARGBLength(argb.to_string()));
         }
         Ok(Self {
@@ -375,7 +381,7 @@ impl Colour {
     }
 
     pub fn fromrgb(rgb: &str) -> Result<Self, ParseError> {
-        if rgb.len() != 6 {
+        if !rgb.is_ascii() || rgb.len() != 6 {
             return Err(ParseError::InvalidRGBLength(rgb.to_string()));
         }
 
@@ -409,5 +415,19 @@ impl Colour {
 
     pub fn to_reverse_bytes(&self) -> [u8; 4] {
         [self.blue, self.green, self.red, self.alpha]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_non_ascii_multibyte_colour_strings_without_panicking() {
+        // 8 UTF-8 bytes ("фффф") and 6 UTF-8 bytes ("ффф") previously panicked on byte slicing.
+        assert!(Colour::new("фффф").is_err());
+        assert!(Colour::fromrgb("ффф").is_err());
+        assert!(Colour::new("FF112233").is_ok());
+        assert!(Colour::fromrgb("112233").is_ok());
     }
 }

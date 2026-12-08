@@ -157,14 +157,15 @@ impl BufferedRecorder {
                     }
                     Err(error) => {
                         // Something has gone wrong, we need to shut down, drop the input, and
-                        // being again. Hopefully we can pick it back up!
+                        // begin again. Hopefully we can pick it back up!
                         warn!("Error Reading audio input: {}", error);
                         debug!("Shutting down input, and clearing buffer.");
                         input = None;
                         self.is_ready.store(false, Ordering::Relaxed);
 
-                        // Clear the Buffer
+                        // Clear the Buffer and restart the loop before the idle-timeout check.
                         self.buffer.clear();
+                        continue;
                     }
                 }
             }
@@ -199,8 +200,9 @@ impl BufferedRecorder {
                 }
 
                 // If we get here, nothing has stopped us, tear down the audio handler, and sleep..
-                input.unwrap().flush();
-                input = None;
+                if let Some(mut stream) = input.take() {
+                    stream.flush();
+                }
                 self.is_ready.store(false, Ordering::Relaxed);
                 self.buffer.clear();
             }
@@ -407,12 +409,19 @@ impl BufferedRecorder {
     }
 
     fn is_audio(&self, ebu_r128: &mut EbuR128, samples: &[f32]) -> Result<bool> {
-        // We're going to check this on a 8 frame basis..
-        for samples in samples.chunks(16) {
-            ebu_r128.add_frames_f32(samples)?;
+        // Step in ~8 ms chunks (384 stereo frames = 768 samples at 48 kHz) to match
+        // ebur128::loudness_window(window_ms) without 48x redundant gating work.
+        const CHUNK_SAMPLES: usize = 384 * 2;
+        for chunk in samples.chunks(CHUNK_SAMPLES) {
+            if chunk.len() < 2 {
+                continue;
+            }
+            let even_len = chunk.len() & !1;
+            let frame_slice = &chunk[..even_len];
+            ebu_r128.add_frames_f32(frame_slice)?;
 
-            // We're now going to take a look at the 'Loudness' of these 8 frames..
-            if let Ok(loudness) = ebu_r128.loudness_window((samples.len() / 2) as u32) {
+            let window_ms = ((even_len / 2) * 1000 / 48000).max(1) as u32;
+            if let Ok(loudness) = ebu_r128.loudness_window(window_ms) {
                 // We have a target of -23dB, work out the distance from there..
                 let target = -23.0;
                 let gain_db = target - loudness;

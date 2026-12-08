@@ -1,32 +1,25 @@
-use tokio::sync::broadcast;
+use tokio::sync::watch;
 
 pub struct Shutdown {
-    shutdown: bool,
-    sender: broadcast::Sender<()>,
-    receiver: broadcast::Receiver<()>,
+    sender: watch::Sender<bool>,
+    receiver: watch::Receiver<bool>,
 }
 
 impl Shutdown {
     pub fn new() -> Self {
-        let (sender, receiver) = broadcast::channel(1);
-        Self {
-            shutdown: false,
-            sender,
-            receiver,
-        }
+        let (sender, receiver) = watch::channel(false);
+        Self { sender, receiver }
     }
 
     pub fn trigger(&self) {
-        let _ = self.sender.send(());
+        let _ = self.sender.send(true);
     }
 
     pub async fn recv(&mut self) {
-        if self.shutdown {
+        if *self.receiver.borrow() {
             return;
         }
-
-        let _ = self.receiver.recv().await;
-        self.shutdown = true;
+        let _ = self.receiver.wait_for(|&triggered| triggered).await;
     }
 }
 
@@ -34,10 +27,19 @@ impl Clone for Shutdown {
     fn clone(&self) -> Self {
         let sender = self.sender.clone();
         let receiver = self.sender.subscribe();
-        Self {
-            shutdown: self.shutdown,
-            sender,
-            receiver,
-        }
+        Self { sender, receiver }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Shutdown;
+
+    #[tokio::test]
+    async fn late_clone_after_trigger_returns_immediately() {
+        let shutdown = Shutdown::new();
+        shutdown.trigger();
+        let mut late = shutdown.clone();
+        late.recv().await;
     }
 }

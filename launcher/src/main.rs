@@ -103,7 +103,7 @@ fn launch_daemon() -> Result<()> {
             command.current_dir(parent);
         }
 
-        command.spawn().expect("Unable to Launch Child Process");
+        command.spawn()?;
         exit(0);
     }
 
@@ -111,11 +111,16 @@ fn launch_daemon() -> Result<()> {
 }
 
 async fn open_ui() -> Result<()> {
-    // We kinda have to hope for the best here..
+    // Retry briefly in case the daemon just started and is still binding its IPC socket.
     let mut usable_connection = None;
-
-    if let Ok(connection) = get_connection().await {
-        usable_connection.replace(connection);
+    for attempt in 0..10 {
+        if let Ok(connection) = get_connection().await {
+            usable_connection.replace(connection);
+            break;
+        }
+        if attempt < 9 {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
     }
 
     if let Some(connection) = usable_connection {
@@ -134,15 +139,18 @@ fn locate_daemon_binary() -> Option<PathBuf> {
     let bin_name = get_daemon_binary_name();
 
     // There are three possible places to check for this, the CWD, the binary WD, and $PATH
-    let cwd = std::env::current_dir().unwrap().join(bin_name.clone());
-    if cwd.exists() {
-        binary_path.replace(cwd);
+    if let Ok(dir) = std::env::current_dir() {
+        let cwd = dir.join(&bin_name);
+        if cwd.exists() {
+            binary_path.replace(cwd);
+        }
     }
 
     if binary_path.is_none()
-        && let Some(parent) = std::env::current_exe().unwrap().parent()
+        && let Ok(exe) = std::env::current_exe()
+        && let Some(parent) = exe.parent()
     {
-        let bin = parent.join(bin_name.clone());
+        let bin = parent.join(&bin_name);
         if bin.exists() {
             binary_path.replace(bin);
         }

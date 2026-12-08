@@ -1,9 +1,8 @@
-use std::fs::File;
 use std::io::{BufReader, Read, Write};
 use std::path::Path;
 use std::str::FromStr;
 
-use anyhow::{Context as ErrorContext, Result, anyhow, bail};
+use anyhow::{Result, anyhow, bail};
 use enum_map::{EnumMap, enum_map};
 use log::{debug, warn};
 use quick_xml::events::{BytesDecl, BytesStart, Event};
@@ -50,6 +49,9 @@ pub struct Attribute {
     pub(crate) value: String,
 }
 
+const MAX_SCRIBBLE_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_PROFILE_XML_BYTES: u64 = 16 * 1024 * 1024;
+
 impl Profile {
     pub fn load<R: Read + std::io::Seek>(read: R) -> Result<Self> {
         debug!("Loading Profile Archive..");
@@ -58,17 +60,29 @@ impl Profile {
 
         let mut scribbles: [Vec<u8>; 4] = Default::default();
 
-        // Load the scribbles if they exist, store them in memory for later fuckery.
+        // Load the scribbles if they exist, capping decompressed size to prevent ZIP-bomb OOM.
         for (i, scribble) in scribbles.iter_mut().enumerate() {
             let filename = format!("scribble{}.png", i + 1);
-            if let Ok(mut file) = archive.by_name(filename.as_str()) {
-                *scribble = vec![0; file.size() as usize];
-                file.read_exact(scribble)?;
+            if let Ok(file) = archive.by_name(filename.as_str()) {
+                let mut data = Vec::new();
+                file.take(MAX_SCRIBBLE_BYTES + 1).read_to_end(&mut data)?;
+                if data.len() as u64 > MAX_SCRIBBLE_BYTES {
+                    bail!("Profile entry {filename} exceeds {MAX_SCRIBBLE_BYTES} byte limit");
+                }
+                *scribble = data;
             }
         }
 
         debug!("Attempting to read profile.xml..");
-        let result = ProfileSettings::load(archive.by_name("profile.xml")?);
+        let mut xml_bytes = Vec::new();
+        archive
+            .by_name("profile.xml")?
+            .take(MAX_PROFILE_XML_BYTES + 1)
+            .read_to_end(&mut xml_bytes)?;
+        if xml_bytes.len() as u64 > MAX_PROFILE_XML_BYTES {
+            bail!("profile.xml exceeds {MAX_PROFILE_XML_BYTES} byte limit");
+        }
+        let result = ProfileSettings::load(xml_bytes.as_slice());
         match result {
             Ok(settings) => Ok(Profile {
                 settings,
@@ -232,6 +246,7 @@ impl ProfileSettings {
 
         let mut buf = Vec::new();
         loop {
+            buf.clear();
             match reader.read_event_into(&mut buf) {
                 // Applies to most tags, represents a tag with no child
                 Ok(Event::Empty(ref e)) => {
@@ -535,6 +550,7 @@ impl ProfileSettings {
         let current = self.context().selected_effects();
         let mut buf = Vec::new();
         loop {
+            buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Empty(ref e)) => {
                     let (name, attributes) = wrap_start_event(e)?;
@@ -591,15 +607,14 @@ impl ProfileSettings {
                 }
 
                 Ok(_) => {}
-                Err(_) => {}
+                Err(e) => bail!("Error parsing preset XML: {e}"),
             }
         }
         Ok(())
     }
 
     pub fn write<P: AsRef<Path>>(&mut self, path: P) -> Result<()> {
-        let out_file = File::create(path)?;
-        self.write_to(out_file)
+        atomic_write(path, |temp_file| self.write_to(temp_file))
     }
 
     pub fn write_to<W: Write>(&mut self, sink: W) -> Result<()> {
@@ -627,60 +642,63 @@ impl ProfileSettings {
                 .set_headphone_mix(Mix::A);
         }
 
-        self.root.write_initial(&mut writer)?;
-        self.browser.write_browser(&mut writer)?;
-        self.animation_tree.write_animation(&mut writer)?;
+        let write_result = (|| -> Result<()> {
+            self.root.write_initial(&mut writer)?;
+            self.browser.write_browser(&mut writer)?;
+            self.animation_tree.write_animation(&mut writer)?;
 
-        self.mix_routing.write_mix_tree(&mut writer)?;
-        self.submix_tree.write_submixer(&mut writer)?;
+            self.mix_routing.write_mix_tree(&mut writer)?;
+            self.submix_tree.write_submixer(&mut writer)?;
 
-        self.mixer.write_mixers(&mut writer)?;
-        self.context.write_context(&mut writer)?;
+            self.mixer.write_mixers(&mut writer)?;
+            self.context.write_context(&mut writer)?;
 
-        self.mute_chat.write_mute_chat(&mut writer)?;
+            self.mute_chat.write_mute_chat(&mut writer)?;
 
-        // The following three iters need the FaderName to be defined and passed
-        // forward, the tag names need to be dynamically generated to prevent breakage
-        // when .swap() is used to move them around.
-        for (faders, fader) in &self.faders {
-            fader.write_fader(&mut writer, faders)?;
-        }
+            // The following three iters need the FaderName to be defined and passed
+            // forward, the tag names need to be dynamically generated to prevent breakage
+            // when .swap() is used to move them around.
+            for (faders, fader) in &self.faders {
+                fader.write_fader(&mut writer, faders)?;
+            }
 
-        for (fader, button) in &self.mute_buttons {
-            button.write_button(&mut writer, fader)?;
-        }
+            for (fader, button) in &self.mute_buttons {
+                button.write_button(&mut writer, fader)?;
+            }
 
-        for (fader, scribble) in &self.scribbles {
-            scribble.write_scribble(&mut writer, fader)?;
-        }
+            for (fader, scribble) in &self.scribbles {
+                scribble.write_scribble(&mut writer, fader)?;
+            }
 
-        for effect in self.effects.values() {
-            effect.write_effects(&mut writer)?;
-        }
+            for effect in self.effects.values() {
+                effect.write_effects(&mut writer)?;
+            }
 
-        self.megaphone_effect.write_megaphone(&mut writer)?;
-        self.robot_effect.write_robot(&mut writer)?;
-        self.hardtune_effect.write_hardtune(&mut writer)?;
+            self.megaphone_effect.write_megaphone(&mut writer)?;
+            self.robot_effect.write_robot(&mut writer)?;
+            self.hardtune_effect.write_hardtune(&mut writer)?;
 
-        self.reverb_encoder.write_reverb(&mut writer)?;
-        self.echo_encoder.write_echo(&mut writer)?;
-        self.pitch_encoder.write_pitch(&mut writer)?;
-        self.gender_encoder.write_gender(&mut writer)?;
+            self.reverb_encoder.write_reverb(&mut writer)?;
+            self.echo_encoder.write_echo(&mut writer)?;
+            self.pitch_encoder.write_pitch(&mut writer)?;
+            self.gender_encoder.write_gender(&mut writer)?;
 
-        for sampler in self.sampler_map.values() {
-            sampler.write_sample(&mut writer)?;
-        }
+            for sampler in self.sampler_map.values() {
+                sampler.write_sample(&mut writer)?;
+            }
 
-        for element in self.simple_elements.values() {
-            element.write_simple(&mut writer)?;
-        }
+            for element in self.simple_elements.values() {
+                element.write_simple(&mut writer)?;
+            }
 
-        // Finalise the XML..
-        self.root.write_final(&mut writer)?;
+            // Finalise the XML..
+            self.root.write_final(&mut writer)?;
+            Ok(())
+        })();
 
-        let routing = self.mixer.mixer_table_mut();
-        // Everything's written, restore the original monitor settings..
+        // Always restore the original monitor settings even if XML writing failed.
         if monitored_output != OutputChannels::Headphones {
+            let routing = self.mixer.mixer_table_mut();
             for input in InputChannels::iter() {
                 routing[input][OutputChannels::Headphones] = routing[input][monitored_output];
             }
@@ -692,13 +710,11 @@ impl ProfileSettings {
                 .set_headphone_mix(headphone_mix);
         }
 
-        Ok(())
+        write_result
     }
 
     pub fn write_preset<P: AsRef<Path>>(&self, path: P) -> Result<()> {
-        let out_file = File::create(path)?;
-        self.write_preset_to(&out_file)?;
-        out_file.sync_all().context("Unable to Sync File")
+        atomic_write(path, |temp_file| self.write_preset_to(temp_file))
     }
 
     pub fn write_preset_to<W: Write>(&self, sink: W) -> Result<()> {
@@ -760,7 +776,8 @@ impl ProfileSettings {
             .last()
             .map(|s| u8::from_str(&s.to_string()))
             .transpose()?
-            && let Some(preset) = Preset::iter().nth((id - 1) as usize)
+            && let Some(idx) = id.checked_sub(1)
+            && let Some(preset) = Preset::iter().nth(idx as usize)
         {
             return Ok(preset);
         }

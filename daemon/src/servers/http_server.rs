@@ -7,7 +7,6 @@ use actix_web::web::Data;
 use actix_web::{App, HttpRequest, HttpResponse, HttpServer, get, post, web};
 use actix_ws::{AggregatedMessage, CloseCode, CloseReason, Session};
 use anyhow::{Result, anyhow};
-use enum_map::EnumMap;
 use futures_util::StreamExt;
 use include_dir::{Dir, include_dir};
 use jsonpath_rust::JsonPath;
@@ -17,11 +16,14 @@ use mime_guess::mime::IMAGE_PNG;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::fs::File;
+use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Component, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 use std::{env, fs};
 use tokio::sync::broadcast::Sender as BroadcastSender;
+use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::oneshot::Sender;
 use tokio::sync::{RwLock, oneshot};
 
@@ -39,6 +41,10 @@ use crate::servers::server_packet::handle_packet;
 
 const WEB_CONTENT: Dir = include_dir!("./daemon/web-content/");
 const MAX_FIRMWARE_SIZE: usize = 64 * 1024 * 1024;
+const WS_PING_INTERVAL: Duration = Duration::from_secs(30);
+const WS_PONG_TIMEOUT: Duration = Duration::from_secs(70);
+const WS_SEND_TIMEOUT: Duration = Duration::from_secs(5);
+static FIRMWARE_UPLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
 
 struct AppData {
     usb_tx: DeviceSender,
@@ -46,7 +52,7 @@ struct AppData {
     file_paths: FilePaths,
     bind_address: String,
 
-    scribble_state: EnumMap<FaderName, ScribbleState>,
+    scribble_state: RwLock<HashMap<(String, FaderName), ScribbleState>>,
 }
 
 #[derive(Debug, Default)]
@@ -62,14 +68,14 @@ pub async fn spawn_http_server(
     settings: HttpSettings,
     file_paths: FilePaths,
 ) {
-    // Create the AppData ONCE, outside the closure
-    let app_data = Data::new(RwLock::new(AppData {
+    // Create immutable AppData ONCE with fine-grained RwLock only around the scribble PNG cache.
+    let app_data = Data::new(AppData {
         broadcast_tx: broadcast_tx.clone(),
         usb_tx: usb_tx.clone(),
         file_paths: file_paths.clone(),
         bind_address: settings.bind_address.clone(),
-        scribble_state: EnumMap::default(),
-    }));
+        scribble_state: RwLock::new(HashMap::new()),
+    });
 
     let server = HttpServer::new(move || {
         let cors = Cors::default()
@@ -136,49 +142,90 @@ struct WsResponse(WebsocketResponse);
 
 #[get("/api/websocket")]
 async fn websocket(
-    app_data: Data<RwLock<AppData>>,
+    app_data: Data<AppData>,
     req: HttpRequest,
     body: web::Payload,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let (mut usb_tx, mut broadcast_rx) = {
-        let data = app_data.read().await;
-        if !request_origin_allowed(&req, &data.bind_address) {
-            warn!("Rejected WebSocket request from disallowed Origin");
-            return Ok(HttpResponse::Forbidden().finish());
-        }
-        (data.usb_tx.clone(), data.broadcast_tx.subscribe())
-    };
+    if !request_origin_allowed(&req, &app_data.bind_address) {
+        warn!("Rejected WebSocket request from disallowed Origin");
+        return Ok(HttpResponse::Forbidden().finish());
+    }
+    let mut usb_tx = app_data.usb_tx.clone();
+    let mut broadcast_rx = app_data.broadcast_tx.subscribe();
 
     let (response, mut session, msg_stream) = actix_ws::handle(&req, body)?;
 
     // Spawn the handler (this is now where we do stuff)
     actix_web::rt::spawn(async move {
         let mut msg_stream = msg_stream.aggregate_continuations();
+        let mut ping_interval = tokio::time::interval(WS_PING_INTERVAL);
+        ping_interval.tick().await;
+        let mut last_seen = Instant::now();
 
         let close_reason = loop {
             tokio::select! {
-                Ok(patch) = broadcast_rx.recv() => {
-                    let message = WsResponse(WebsocketResponse {
-                        id: u64::MAX,
-                        data: DaemonResponse::Patch(patch.data),
-                    });
-                    if let Err(e) = send_response(message, &mut session).await {
-                        break e;
+                _ = ping_interval.tick() => {
+                    if last_seen.elapsed() > WS_PONG_TIMEOUT {
+                        warn!("WebSocket client timed out, closing dead session");
+                        break Some(CloseReason {
+                            code: CloseCode::Away,
+                            description: Some("Client ping timeout".to_string()),
+                        });
+                    }
+                    if tokio::time::timeout(WS_SEND_TIMEOUT, session.ping(b"")).await.map_or(true, |r| r.is_err()) {
+                        break Some(CloseReason {
+                            code: CloseCode::Away,
+                            description: Some("Ping failed".to_string()),
+                        });
+                    }
+                }
+                patch_result = broadcast_rx.recv() => {
+                    match patch_result {
+                        Ok(patch) => {
+                            let message = WsResponse(WebsocketResponse {
+                                id: u64::MAX,
+                                data: DaemonResponse::Patch(patch.data),
+                            });
+                            if let Err(e) = send_response(message, &mut session).await {
+                                break e;
+                            }
+                        }
+                        Err(RecvError::Lagged(skipped)) => {
+                            warn!("WebSocket client lagged by {skipped} patches; closing to force clean resync");
+                            break Some(CloseReason {
+                                code: CloseCode::Again,
+                                description: Some("Broadcast lagged, reconnect to resync".to_string()),
+                            });
+                        }
+                        Err(RecvError::Closed) => {
+                            break None;
+                        }
                     }
                 }
                 msg = msg_stream.next() => {
                     let Some(Ok(msg)) = msg else {
                         break None;
                     };
+                    last_seen = Instant::now();
                     match msg {
                         AggregatedMessage::Ping(msg) => {
-                            if let Err(e) = session.pong(&msg).await {
-                                error!("Failed to send Pong: {}", e);
-                                break Some(CloseReason {
-                                    code: CloseCode::Error,
-                                    description: Some(format!("Failed to Send Pong: {}", e)),
-                                });
-                            };
+                            match tokio::time::timeout(WS_SEND_TIMEOUT, session.pong(&msg)).await {
+                                Ok(Ok(())) => {}
+                                Ok(Err(e)) => {
+                                    error!("Failed to send Pong: {}", e);
+                                    break Some(CloseReason {
+                                        code: CloseCode::Error,
+                                        description: Some(format!("Failed to Send Pong: {}", e)),
+                                    });
+                                }
+                                Err(_) => {
+                                    warn!("Timed out sending Pong to slow/dead WebSocket peer");
+                                    break Some(CloseReason {
+                                        code: CloseCode::Away,
+                                        description: Some("Pong send timeout".to_string()),
+                                    });
+                                }
+                            }
                         }
                         AggregatedMessage::Text(msg) => {
                             match serde_json::from_slice::<WebsocketRequest>(msg.as_ref()) {
@@ -292,7 +339,7 @@ async fn websocket(
             }
         };
 
-        let _ = session.close(close_reason).await;
+        let _ = tokio::time::timeout(WS_SEND_TIMEOUT, session.close(close_reason)).await;
     });
 
     Ok(response)
@@ -301,15 +348,23 @@ async fn websocket(
 /// Serialises and sends a WsResponse to a Session
 async fn send_response(res: WsResponse, session: &mut Session) -> Result<(), Option<CloseReason>> {
     match serde_json::to_string(&res) {
-        Ok(text) => {
-            if let Err(e) = session.text(text).await {
+        Ok(text) => match tokio::time::timeout(WS_SEND_TIMEOUT, session.text(text)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
                 error!("Failed to send response: {}", e);
                 return Err(Some(CloseReason {
                     code: CloseCode::Error,
                     description: Some(e.to_string()),
                 }));
             }
-        }
+            Err(_) => {
+                warn!("Timed out sending WebSocket frame to slow/dead peer");
+                return Err(Some(CloseReason {
+                    code: CloseCode::Away,
+                    description: Some("WebSocket send timeout".to_string()),
+                }));
+            }
+        },
         Err(e) => {
             error!("Failed to serialize response: {}", e);
             return Err(Some(CloseReason {
@@ -327,16 +382,13 @@ async fn send_response(res: WsResponse, session: &mut Session) -> Result<(), Opt
 async fn execute_command(
     req: HttpRequest,
     request: web::Json<DaemonRequest>,
-    app_data: Data<RwLock<AppData>>,
+    app_data: Data<AppData>,
 ) -> HttpResponse {
-    let mut usb_tx = {
-        let data = app_data.read().await;
-        if !request_origin_allowed(&req, &data.bind_address) {
-            warn!("Rejected /api/command from disallowed Origin");
-            return HttpResponse::Forbidden().finish();
-        }
-        data.usb_tx.clone()
-    };
+    if !request_origin_allowed(&req, &app_data.bind_address) {
+        warn!("Rejected /api/command from disallowed Origin");
+        return HttpResponse::Forbidden().finish();
+    }
+    let mut usb_tx = app_data.usb_tx.clone();
 
     // Errors propagate weirdly in the javascript world, so send all as OK, and handle there.
     match handle_packet(request.0, &mut usb_tx).await {
@@ -346,7 +398,7 @@ async fn execute_command(
 }
 
 #[get("/api/get-devices")]
-async fn get_devices(app_data: Data<RwLock<AppData>>) -> HttpResponse {
+async fn get_devices(app_data: Data<AppData>) -> HttpResponse {
     if let Ok(response) = get_status(app_data).await {
         return HttpResponse::Ok().json(&response);
     }
@@ -354,7 +406,7 @@ async fn get_devices(app_data: Data<RwLock<AppData>>) -> HttpResponse {
 }
 
 #[get("/api/path")]
-async fn get_path(app_data: Data<RwLock<AppData>>, req: HttpRequest) -> HttpResponse {
+async fn get_path(app_data: Data<AppData>, req: HttpRequest) -> HttpResponse {
     let params = web::Query::<HashMap<String, String>>::from_query(req.query_string());
     if let Ok(params) = params {
         if let Some(path) = params.get("path") {
@@ -384,75 +436,91 @@ async fn get_path(app_data: Data<RwLock<AppData>>, req: HttpRequest) -> HttpResp
 #[get("/files/scribble/{serial}/{fader}.png")]
 async fn get_scribble(
     path: web::Path<(String, FaderName)>,
-    app_data: Data<RwLock<AppData>>,
+    app_data: Data<AppData>,
 ) -> HttpResponse {
-    let serial = &path.0;
-    let fader = path.1;
-
+    let (serial, fader) = path.into_inner();
     let final_width = 128;
     let final_height = 64;
 
-    // Now we need to grab the DaemonResponse to get the layout of the scribble
-    let mut data = app_data.write().await;
-    let request = DaemonRequest::GetStatus;
-
-    // Pull out the scribble configuration from the Daemon Status
-    let scribble = handle_packet(request, &mut data.usb_tx)
+    // Fetch status without holding any lock so concurrent HTTP/WS requests never stall.
+    let mut usb_tx = app_data.usb_tx.clone();
+    let scribble = handle_packet(DaemonRequest::GetStatus, &mut usb_tx)
         .await
         .ok()
         .and_then(|response| match response {
             DaemonResponse::Status(status) => status
                 .mixers
-                .get(serial)
+                .get(&serial)
                 .and_then(|mixer| mixer.fader_status[fader].scribble.clone()),
             _ => None,
         });
 
-    if scribble.is_none() {
+    let Some(scribble) = scribble else {
         return HttpResponse::NotFound().finish();
-    }
+    };
 
-    let state = &data.scribble_state[fader];
-    if state.scribble_config == scribble && state.png_data.is_some() {
-        // If we already have the PNG data, return it.
-        if let Some(png_data) = &data.scribble_state[fader].png_data {
+    let cache_key = (serial.clone(), fader);
+    {
+        let cache = app_data.scribble_state.read().await;
+        if let Some(state) = cache.get(&cache_key)
+            && state.scribble_config.as_ref() == Some(&scribble)
+            && let Some(png_data) = &state.png_data
+        {
             debug!("Returning Cached Scribble Image for {} - {}", serial, fader);
-            let mime_type = ContentType(IMAGE_PNG);
             let mut builder = HttpResponse::Ok();
-            builder.insert_header(mime_type);
+            builder.insert_header(ContentType(IMAGE_PNG));
             return builder.body(png_data.clone());
         }
-    } else if let Some(scribble) = scribble {
-        debug!("Building Scribble Image for {} - {}", serial, fader);
-        let scribble_path = data.file_paths.icons.clone();
+    }
 
-        let mut icon_path = None;
-        if let Some(file) = &scribble.file_name {
-            icon_path = Some(scribble_path.join(file));
+    debug!("Building Scribble Image for {} - {}", serial, fader);
+    let mut icon_path = None;
+    if let Some(file) = &scribble.file_name {
+        let candidate = PathBuf::from(file);
+        if candidate.is_absolute()
+            || candidate.components().any(|c| {
+                matches!(
+                    c,
+                    Component::ParentDir | Component::RootDir | Component::Prefix(_)
+                )
+            })
+        {
+            warn!("Blocked unsafe scribble icon path: {}", file);
+            return HttpResponse::Forbidden().finish();
         }
+        icon_path = Some(app_data.file_paths.icons.join(candidate));
+    }
 
-        let png = get_scribble_png(
+    let bottom_text = scribble.bottom_text.clone();
+    let left_text = scribble.left_text.clone();
+    let inverted = scribble.inverted;
+    let rendered = tokio::task::spawn_blocking(move || {
+        get_scribble_png(
             icon_path,
-            scribble.bottom_text.clone(),
-            scribble.left_text.clone(),
-            scribble.inverted,
+            bottom_text,
+            left_text,
+            inverted,
             final_width,
             final_height,
+        )
+    })
+    .await;
+
+    if let Ok(Ok(png)) = rendered {
+        let mut cache = app_data.scribble_state.write().await;
+        cache.insert(
+            cache_key,
+            ScribbleState {
+                scribble_config: Some(scribble),
+                png_data: Some(png.clone()),
+            },
         );
 
-        if let Ok(png) = png {
-            data.scribble_state[fader] = ScribbleState {
-                scribble_config: Some(scribble.clone()),
-                png_data: Some(png.clone()),
-            };
+        debug!("Creating Image {}x{}", final_width, final_height);
 
-            debug!("Creating Image {}x{}", final_width, final_height);
-
-            let mime_type = ContentType(IMAGE_PNG);
-            let mut builder = HttpResponse::Ok();
-            builder.insert_header(mime_type);
-            return builder.body(png);
-        }
+        let mut builder = HttpResponse::Ok();
+        builder.insert_header(ContentType(IMAGE_PNG));
+        return builder.body(png);
     }
 
     debug!("Unable to Build Image: {} - {}", serial, fader);
@@ -460,12 +528,8 @@ async fn get_scribble(
 }
 
 #[get("/files/samples/{sample}")]
-async fn get_sample(sample: web::Path<String>, app_data: Data<RwLock<AppData>>) -> HttpResponse {
-    // Get the Base Samples Path..
-    let sample_path = {
-        let data = app_data.read().await;
-        data.file_paths.samples.clone()
-    };
+async fn get_sample(sample: web::Path<String>, app_data: Data<AppData>) -> HttpResponse {
+    let sample_path = app_data.file_paths.samples.clone();
 
     let sample = sample.into_inner();
     let path = PathBuf::from(sample);
@@ -501,20 +565,22 @@ async fn upload_firmware(
     req: HttpRequest,
     path: web::Path<String>,
     mut payload: Multipart,
-    app_data: Data<RwLock<AppData>>,
+    app_data: Data<AppData>,
 ) -> HttpResponse {
     let serial = path.into_inner();
     if !is_valid_serial_param(&serial) {
         return HttpResponse::BadRequest().body("Invalid device serial");
     }
-    {
-        let data = app_data.read().await;
-        if !request_origin_allowed(&req, &data.bind_address) {
-            warn!("Rejected /firmware-upload from disallowed Origin");
-            return HttpResponse::Forbidden().finish();
-        }
+    if !request_origin_allowed(&req, &app_data.bind_address) {
+        warn!("Rejected /firmware-upload from disallowed Origin");
+        return HttpResponse::Forbidden().finish();
     }
-    let file_path = env::temp_dir().join(format!("{serial}.bin"));
+
+    let upload_id = FIRMWARE_UPLOAD_SEQ.fetch_add(1, Ordering::Relaxed);
+    let file_path = env::temp_dir().join(format!(
+        "goxlr-fw-{serial}-{}-{upload_id}.bin",
+        std::process::id()
+    ));
 
     let mut field = match payload.next().await {
         Some(Ok(field)) => field,
@@ -525,7 +591,11 @@ async fn upload_firmware(
         None => return HttpResponse::BadRequest().body("No file found in request"),
     };
 
-    let mut file = match File::create(&file_path) {
+    let mut file = match OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&file_path)
+    {
         Ok(f) => f,
         Err(e) => {
             return HttpResponse::InternalServerError().body(format!("Failed to create file: {e}"));
@@ -558,24 +628,34 @@ async fn upload_firmware(
             }
         }
     }
+    drop(file);
 
     // When we get here, the file has been uploaded successfully...
-    let data = app_data.read().await;
     let (tx, rx) = oneshot::channel();
-
-    let _ = data
+    if let Err(e) = app_data
         .usb_tx
         .send(DeviceCommand::RunFirmwareUpdate(
             serial,
-            Some(file_path),
+            Some(file_path.clone()),
             false,
             tx,
         ))
-        .await;
-    let result = rx.await;
-    match result {
-        Ok(_) => HttpResponse::Ok().body(serde_json::to_string(&DaemonResponse::Ok).unwrap()),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Error Occurred: {e}")),
+        .await
+    {
+        let _ = fs::remove_file(&file_path);
+        return HttpResponse::InternalServerError().body(format!("Error Occurred: {e}"));
+    }
+
+    match rx.await {
+        Ok(Ok(())) => HttpResponse::Ok().json(DaemonResponse::Ok),
+        Ok(Err(e)) => {
+            let _ = fs::remove_file(&file_path);
+            HttpResponse::Conflict().json(DaemonResponse::Error(e.to_string()))
+        }
+        Err(e) => {
+            let _ = fs::remove_file(&file_path);
+            HttpResponse::InternalServerError().body(format!("Error Occurred: {e}"))
+        }
     }
 }
 
@@ -597,8 +677,8 @@ async fn default(req: HttpRequest) -> HttpResponse {
     }
 }
 
-async fn get_status(app_data: Data<RwLock<AppData>>) -> Result<DaemonStatus> {
-    let mut usb_tx = app_data.read().await.usb_tx.clone();
+async fn get_status(app_data: Data<AppData>) -> Result<DaemonStatus> {
+    let mut usb_tx = app_data.usb_tx.clone();
     let request = DaemonRequest::GetStatus;
 
     let result = handle_packet(request, &mut usb_tx).await?;

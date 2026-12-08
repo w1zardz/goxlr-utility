@@ -298,7 +298,9 @@ pub async fn spawn_file_notification_service(
                                 EventKind::Modify(ModifyKind::Name(RenameMode::To)) |
                                 EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => {
 
-                                    let path = &event.paths[0];
+                                    let Some(path) = event.paths.first() else {
+                                        continue;
+                                    };
                                     if path.starts_with(&paths.profiles) {
                                         let _ = sender.send(PathTypes::Profiles).await;
                                         continue;
@@ -394,6 +396,7 @@ pub fn validate_file_stem(name: &str) -> Result<()> {
         || name == ".."
         || name.contains('/')
         || name.contains('\\')
+        || name.contains(':')
         || name.contains('\0')
         || name.chars().any(|c| c.is_control())
     {
@@ -498,6 +501,8 @@ mod tests {
         assert!(validate_file_stem("../escape").is_err());
         assert!(validate_file_stem("a\\b").is_err());
         assert!(validate_file_stem("a/b").is_err());
+        assert!(validate_file_stem("C:evil").is_err());
+        assert!(validate_file_stem("profile:stream").is_err());
     }
 
     #[test]

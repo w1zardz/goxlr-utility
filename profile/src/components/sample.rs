@@ -101,11 +101,19 @@ impl SampleBase {
 
         // Pull out any 'extra' attributes which may be useful..
         if let Some(value) = map.get("playbackMode") {
-            sample_stack.playback_mode = Some(PlaybackMode::from_usize(value.parse::<usize>()?));
+            let idx = value.parse::<usize>()?;
+            if idx >= PlaybackMode::LENGTH {
+                bail!("Invalid playbackMode index: {idx}");
+            }
+            sample_stack.playback_mode = Some(PlaybackMode::from_usize(idx));
         }
 
         if let Some(value) = map.get("playOrder") {
-            sample_stack.play_order = Some(PlayOrder::from_usize(value.parse::<usize>()?));
+            let idx = value.parse::<usize>()?;
+            if idx >= PlayOrder::LENGTH {
+                bail!("Invalid playOrder index: {idx}");
+            }
+            sample_stack.play_order = Some(PlayOrder::from_usize(idx));
         }
 
         // Ok, somewhere in here we should have a key that tells us how many tracks are configured..
@@ -325,6 +333,9 @@ impl SampleStack {
     }
 
     pub fn get_next_track(&mut self) -> Option<&Track> {
+        if self.tracks.is_empty() {
+            return None;
+        }
         if self.get_track_count() == 1 {
             return Some(self.get_first_track());
         }
@@ -338,11 +349,21 @@ impl SampleStack {
     }
 
     pub fn get_next_random_track(&mut self) -> Option<&Track> {
+        if self.tracks.is_empty() {
+            return None;
+        }
         // Windows sucks at clock precision.. BACK TO ACTUAL RANDOM
         Some(&self.tracks[fastrand::usize(0..self.tracks.len())])
     }
 
     pub fn get_next_sequential_track(&mut self) -> Option<&Track> {
+        if self.tracks.is_empty() {
+            self.transient_seq_position = 0;
+            return None;
+        }
+        if self.transient_seq_position >= self.tracks.len() {
+            self.transient_seq_position = 0;
+        }
         let track = &self.tracks[self.transient_seq_position];
         self.transient_seq_position += 1;
 
@@ -376,10 +397,38 @@ impl SampleStack {
         }
 
         self.tracks.remove(track);
+        if self.tracks.is_empty() || self.transient_seq_position >= self.tracks.len() {
+            self.transient_seq_position = 0;
+        }
         Ok(())
     }
     pub fn clear_tracks(&mut self) {
         self.tracks.clear();
+        self.transient_seq_position = 0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sample_stack_handles_empty_and_removed_tracks_without_panicking() {
+        let mut stack = SampleStack::new();
+        assert!(stack.get_next_track().is_none());
+        assert!(stack.get_next_random_track().is_none());
+        assert!(stack.get_next_sequential_track().is_none());
+
+        for i in 0..3 {
+            stack.add_track(Track::new(format!("t{i}.wav"), 0.0, 100.0, 1.0));
+        }
+        assert_eq!(stack.get_next_track().unwrap().track(), "t0.wav");
+        assert_eq!(stack.get_next_track().unwrap().track(), "t1.wav");
+        // transient_seq_position is now 2; removing index 2 must not panic next press.
+        stack.remove_track_by_index(2).unwrap();
+        assert_eq!(stack.get_next_track().unwrap().track(), "t0.wav");
+        stack.clear_tracks();
+        assert!(stack.get_next_track().is_none());
     }
 }
 
