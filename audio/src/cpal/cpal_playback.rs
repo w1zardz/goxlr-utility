@@ -11,6 +11,24 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+fn write_all_samples(
+    producer: &Producer<f32>,
+    stream_closed: &AtomicBool,
+    samples: &[f32],
+) -> Result<()> {
+    let mut position = 0;
+    while position < samples.len() {
+        if stream_closed.load(Ordering::Acquire) {
+            bail!("Stream has been closed");
+        }
+        match producer.write_blocking_timeout(&samples[position..], Duration::from_millis(50)) {
+            Ok(Some(written)) if written > 0 => position += written,
+            _ => continue,
+        }
+    }
+    Ok(())
+}
+
 // Create a 50ms Buffer Size for playback, this should be short enough to ensure there aren't
 // any obvious delays when playing samples.
 const BUFFER_SIZE: usize = 50;
@@ -89,7 +107,7 @@ impl OpenOutputStream for CpalPlayback {
             },
             move |e| {
                 warn!("Error on Playback Stream, Stopping.. {}", e);
-                stream_closed_inner.store(true, Ordering::Relaxed);
+                stream_closed_inner.store(true, Ordering::Release);
             },
             Some(Duration::from_millis(500)),
         )?;
@@ -143,7 +161,7 @@ impl OpenOutputStream for CpalPlayback {
 
 impl AudioOutput for CpalPlayback {
     fn write(&mut self, samples: &[f32]) -> Result<()> {
-        if self.stream_closed.load(Ordering::Relaxed) {
+        if self.stream_closed.load(Ordering::Acquire) {
             bail!("Stream has been closed");
         }
 
@@ -152,89 +170,74 @@ impl AudioOutput for CpalPlayback {
             return Ok(());
         }
 
-        let out_samples = if let Some(resampler) = &mut self.resampler {
-            // First thing we need to do, is append these samples to the input buffer..
-            //dst.extend(src.iter().map(|&s| s.into_sample()));
-            resampler.input_buffer.extend(samples);
+        if let Some(resampler) = &mut self.resampler {
+            resampler.input_buffer.extend_from_slice(samples);
 
-            let required_samples = resampler.input[0].capacity() * resampler.input.len();
-            if resampler.input_buffer.len() < required_samples {
-                // Don't do anything with these samples, we're not ready.
-                return Ok(());
-            }
+            let channels = resampler.input.len();
+            loop {
+                let chunk_frames = resampler.resampler.input_frames_next();
+                let required_samples = chunk_frames * channels;
+                if resampler.input_buffer.len() < required_samples {
+                    break;
+                }
 
-            // De-interleave in-place into pre-allocated per-channel buffers (zero per-chunk allocs).
-            let (left, right) = resampler.input.split_at_mut(1);
-            left[0].clear();
-            right[0].clear();
-            for pair in resampler.input_buffer.as_chunks::<2>().0 {
-                left[0].push(pair[0]);
-                right[0].push(pair[1]);
-            }
+                // De-interleave exactly one resampler chunk in-place without dropping tail samples.
+                let (left, right) = resampler.input.split_at_mut(1);
+                left[0].clear();
+                right[0].clear();
+                for pair in resampler.input_buffer[..required_samples]
+                    .as_chunks::<2>()
+                    .0
+                {
+                    left[0].push(pair[0]);
+                    right[0].push(pair[1]);
+                }
+                resampler.input_buffer.drain(..required_samples);
 
-            // Attempt to perform the resample
-            let result = resampler.resampler.process_into_buffer(
-                &resampler.input,
-                &mut resampler.output,
-                None,
-            );
-
-            // Regardless of whether this works or not, we should clear our buffer, lest we get stuck.
-            resampler.input_buffer.clear();
-
-            match result {
-                Ok(resample_result) => {
-                    // We need to re-interleave the results, channels * channel length
-                    let channels = resampler.output.len();
-
-                    // Get the 'needed_len' from the resample result, it tells us how many samples
-                    // are coming out of the result, then multiply by channels.
-                    let length = resample_result.1 * channels;
-
-                    if resampler.interleaved.len() != length {
-                        resampler.interleaved.resize(length, 0_f32);
-                    }
-
-                    // Iterate over each frame, and replace the samples
-                    for (i, frame) in resampler.interleaved.chunks_exact_mut(channels).enumerate() {
-                        for (channel, sample) in frame.iter_mut().enumerate() {
-                            *sample = resampler.output[channel][i];
+                match resampler.resampler.process_into_buffer(
+                    &resampler.input,
+                    &mut resampler.output,
+                    None,
+                ) {
+                    Ok((_, out_frames)) => {
+                        let out_channels = resampler.output.len();
+                        let length = out_frames * out_channels;
+                        if resampler.interleaved.len() != length {
+                            resampler.interleaved.resize(length, 0_f32);
                         }
+                        for (i, frame) in resampler
+                            .interleaved
+                            .chunks_exact_mut(out_channels)
+                            .enumerate()
+                        {
+                            for (channel, sample) in frame.iter_mut().enumerate() {
+                                *sample = resampler.output[channel][i];
+                            }
+                        }
+                        write_all_samples(
+                            &self.buffer_producer,
+                            &self.stream_closed,
+                            resampler.interleaved.as_slice(),
+                        )?;
                     }
-
-                    // Send back the result as a slice
-                    resampler.interleaved.as_slice()
-                }
-                Err(err) => {
-                    debug!("Resampling Failed: {}, falling back", err);
-                    samples
+                    Err(err) => {
+                        debug!("Resampling Failed: {}, skipping chunk", err);
+                    }
                 }
             }
-        } else {
-            // No resampler needed, send back the samples
-            samples
-        };
-
-        let mut position = 0;
-        while let Some(written) = self
-            .buffer_producer
-            .write_blocking(out_samples.split_at(position).1)
-        {
-            position += written;
+            return Ok(());
         }
 
-        Ok(())
+        write_all_samples(&self.buffer_producer, &self.stream_closed, samples)
     }
 
     fn flush(&mut self) {
         if let Some(resampler) = &mut self.resampler {
             let length = resampler.input_buffer.len();
-            let capacity = resampler.input_buffer.capacity();
+            let required = resampler.resampler.input_frames_next() * resampler.input.len();
 
-            if length != 0 {
-                // There's some stuff left in the buffer, fill the buffer to capacity to
-                // flush it through to the output buffer.
-                let filling_samples = vec![0.; capacity - length];
+            if length != 0 && length < required {
+                let filling_samples = vec![0.; required - length];
                 let _ = self.write(&filling_samples);
             }
         }
@@ -243,7 +246,7 @@ impl AudioOutput for CpalPlayback {
         // the end of playback
         while !self.buffer.is_empty() {
             // Make sure the Stream hasn't closed while handling the buffer..
-            if self.stream_closed.load(Ordering::Relaxed) {
+            if self.stream_closed.load(Ordering::Acquire) {
                 return;
             }
 
@@ -258,7 +261,7 @@ impl AudioOutput for CpalPlayback {
 
     fn stop(&mut self) {
         // We're going to take the stream and drop it, this should stop playback immediately.
-        self.stream_closed.store(true, Ordering::Relaxed);
+        self.stream_closed.store(true, Ordering::Release);
         self.stream.take();
     }
 }

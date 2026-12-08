@@ -387,18 +387,19 @@ define_class! {
         #[unsafe(method(computerWillShutDownNotification:))]
         unsafe fn computer_will_shutdown(&self, notification: &NSNotification) {
             debug!("Received Shutdown Notification! {:?}", notification);
-                // This is pretty similar to Windows, we loop until we're ready to die..
-                let _ = self.ivars().global_tx.try_send(EventTriggers::Stop(false));
+            let mut sent = self.ivars().global_tx.try_send(EventTriggers::Stop(false)).is_ok();
+            let deadline = std::time::Instant::now() + Duration::from_secs(4);
 
-                // Now wait for the daemon to actually stop..
-                loop {
-                    if self.ivars().shutdown_signal.load(Ordering::Relaxed) {
-                        break;
-                    } else {
-                        debug!("Waiting..");
-                        sleep(Duration::from_millis(100));
-                    }
+            // Bound wait so macOS shutdown cannot hang indefinitely if USB or channel stalls.
+            while !self.ivars().shutdown_signal.load(Ordering::Relaxed)
+                && std::time::Instant::now() < deadline
+            {
+                if !sent {
+                    sent = self.ivars().global_tx.try_send(EventTriggers::Stop(false)).is_ok();
                 }
+                debug!("Waiting..");
+                sleep(Duration::from_millis(100));
+            }
         }
 
         #[unsafe(method(computerWillSleepNotification:))]

@@ -1,6 +1,7 @@
 use anyhow::{Result, bail};
 use cpal::Device;
 use cpal::traits::{DeviceTrait, HostTrait};
+use log::warn;
 
 pub struct CpalConfiguration {}
 
@@ -122,10 +123,18 @@ impl CpalConfiguration {
 
         let available_hosts = cpal::available_hosts();
         for host_id in available_hosts {
-            let host = cpal::host_from_id(host_id).unwrap();
-            let devices = host.output_devices().unwrap();
+            let Ok(host) = cpal::host_from_id(host_id) else {
+                warn!("Unable to open CPAL host {:?}", host_id);
+                continue;
+            };
+            let Ok(devices) = host.output_devices() else {
+                warn!("Unable to enumerate output devices for {:?}", host_id);
+                continue;
+            };
             for device in devices {
-                list.push(format!("{}*{}", host_id.name(), device.name().unwrap()));
+                if let Ok(name) = device.name() {
+                    list.push(format!("{}*{}", host_id.name(), name));
+                }
             }
         }
         list
@@ -136,10 +145,18 @@ impl CpalConfiguration {
 
         let available_hosts = cpal::available_hosts();
         for host_id in available_hosts {
-            let host = cpal::host_from_id(host_id).unwrap();
-            let devices = host.input_devices().unwrap();
+            let Ok(host) = cpal::host_from_id(host_id) else {
+                warn!("Unable to open CPAL host {:?}", host_id);
+                continue;
+            };
+            let Ok(devices) = host.input_devices() else {
+                warn!("Unable to enumerate input devices for {:?}", host_id);
+                continue;
+            };
             for device in devices {
-                list.push(format!("{}*{}", host_id.name(), device.name().unwrap()));
+                if let Ok(name) = device.name() {
+                    list.push(format!("{}*{}", host_id.name(), name));
+                }
             }
         }
         list

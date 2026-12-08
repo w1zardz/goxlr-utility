@@ -158,6 +158,7 @@ pub async fn spawn_usb_handler(
         &app_check,
     )
     .await;
+    let mut last_status_json: Option<serde_json::Value> = None;
 
     let mut shutdown_triggered = false;
     let _ = ready_tx.send(());
@@ -202,9 +203,9 @@ pub async fn spawn_usb_handler(
                     }
                     FirmwareRequest::FirmwareMessage(serial,message) => {
                         if let Some(device) = devices.get_mut(&serial) {
-                            // Pass this to the device to manage
+                            // Pass this to the device; progress/state updates emit SetUpdateState /
+                            // SetStateProgress explicitly without forcing full status diffs per chunk.
                             device.handle_firmware_message(message).await;
-                            change_found = true;
                         } else {
                             // We need to locate the sender, and inform it that the device is gone, these
                             // will pop back a SetError.
@@ -654,11 +655,18 @@ pub async fn spawn_usb_handler(
                         }
                     },
                     DeviceCommand::ContinueFirmwareUpdate(serial, sender) => {
-                        if let Some(state) = devices_firmware.get(&serial) {
+                        if let Some(state) = devices_firmware.get_mut(&serial) {
                             match &state.status.state {
                                 UpdateState::Pause(file_info) => {
+                                    let file_info = file_info.to_owned();
+                                    let update_settings = state.settings.clone();
+                                    // Transition out of Pause synchronously so a double-click cannot
+                                    // spawn a second concurrent DFU flash task.
+                                    state.status.state = UpdateState::Starting;
+                                    state.status.progress = 0;
+                                    change_found = true;
                                     info!("Continuing Firmware Update..");
-                                    tokio::spawn(do_firmware_update(state.settings.clone(), file_info.to_owned()));
+                                    tokio::spawn(do_firmware_update(update_settings, file_info));
                                     let _ = sender.send(Ok(()));
                                 }
                                 _ => {
@@ -672,8 +680,11 @@ pub async fn spawn_usb_handler(
 
                     DeviceCommand::ClearFirmwareState(serial, sender) => {
                         if let Some(device) = devices_firmware.get(&serial) {
-                            match device.status.state {
+                            match &device.status.state {
                                 UpdateState::Complete | UpdateState::Failed | UpdateState::Pause(_) => {
+                                    if let Some(path) = &device.settings.file {
+                                        crate::firmware::firmware_update::cleanup_uploaded_temp_file(path);
+                                    }
                                     // We're at a point where this update can be stopped, nuke it from the firmware list..
                                     devices_firmware.remove(&serial);
                                     change_found = true;
@@ -717,17 +728,24 @@ pub async fn spawn_usb_handler(
             )
             .await;
 
-            // Only serialize and diff full DaemonStatus when at least one UI subscriber is listening.
+            // Only serialize and diff full DaemonStatus when at least one UI subscriber is listening,
+            // caching the previous JSON DOM so each change serializes DaemonStatus once instead of twice.
             if broadcast_tx.receiver_count() > 0 {
-                let json_old = serde_json::to_value(&daemon_status).unwrap();
-                let json_new = serde_json::to_value(&new_status).unwrap();
-
-                let patch = diff(&json_old, &json_new);
-
-                // Only send a patch if something has changed..
-                if !patch.0.is_empty() {
-                    let _ = broadcast_tx.send(PatchEvent { data: patch });
+                if let (Ok(json_old), Ok(json_new)) = (
+                    match last_status_json.take() {
+                        Some(cached) => Ok(cached),
+                        None => serde_json::to_value(&daemon_status),
+                    },
+                    serde_json::to_value(&new_status),
+                ) {
+                    let patch = diff(&json_old, &json_new);
+                    if !patch.0.is_empty() {
+                        let _ = broadcast_tx.send(PatchEvent { data: patch });
+                    }
+                    last_status_json = Some(json_new);
                 }
+            } else {
+                last_status_json = None;
             }
 
             daemon_status = new_status;

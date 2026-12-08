@@ -144,7 +144,7 @@ impl Player {
             Some(channels) => channels.count(),
         };
 
-        if channels > 2 {
+        if channels == 0 || channels > 2 {
             bail!("The Sample Player only Supports Mono and Stereo Samples");
         }
 
@@ -152,21 +152,12 @@ impl Player {
             if self.process_only {
                 ebu_r128 = Some(EbuR128::new(channels as u32, rate, Mode::I)?);
             } else {
-                if let Some(fade_duration) = self.fade_duration {
-                    // When fading out, we need work out the number of samples related to the fade
-                    // duration, so (rate * duration) should give us the expected frame count, but
-                    // we also need to multiply by the channel count to get the sample count.
-                    //
-                    // Once we have that calculated, we need to convert it to a volume multiplier,
-                    // so for example, 48,000hz * 0.5 * 2 channels = 48,000 samples
-                    // 1.0 / 48000 = 0.00002(ish), and we'll subtract that from the volume
-                    // (between 1 and 0) for every sample received.
-                    //
-                    // This should have the volume at 0 after 48,000 iterations, at which point
-                    // we terminate.
-                    fade_amount = Some(
-                        1.0 / ((rate as f32 * (fade_duration as f32 / 1000f32)) * channels as f32),
-                    );
+                if let Some(fade_duration) = self.fade_duration
+                    && fade_duration > 0
+                {
+                    // Fade runs on stereo output samples (mono is duplicated to 2 channels).
+                    fade_amount =
+                        Some(1.0 / ((rate as f32 * (fade_duration as f32 / 1000f32)) * 2.0));
                 }
 
                 if let Some(frames) = frames {
@@ -217,6 +208,7 @@ impl Player {
         };
 
         let mut mono_playback = false;
+        let mut samples_scratch: Vec<f32> = Vec::new();
 
         // Keep the decoder and output stream alive when looping or restarting. Re-opening either
         // at EOF leaves the output callback without data and drops rapid restarts during flush.
@@ -285,23 +277,28 @@ impl Player {
                             }
                         }
 
+                        let decoded_spec = *decoded.spec();
+                        let decoded_frames = decoded.frames();
+                        let needed_samples = decoded_frames * decoded_spec.channels.count();
+                        if let Some(ref buf) = sample_buffer
+                            && buf.capacity() < needed_samples
+                        {
+                            sample_buffer = Some(SampleBuffer::<f32>::new(
+                                decoded.capacity().max(decoded_frames) as u64,
+                                decoded_spec,
+                            ));
+                        }
+
                         if let Some(ref mut buf) = sample_buffer {
                             // Grab out the samples..
                             buf.copy_interleaved_ref(decoded);
-                            let mut samples = buf.samples().to_vec();
+                            let decoded_samples = buf.samples();
+                            let input_samples_count = (decoded_frames * channels) as u64;
 
-                            if mono_playback {
-                                let mut buffer = Vec::with_capacity(samples.len() * 2);
-                                for &s in &samples {
-                                    buffer.push(s);
-                                    buffer.push(s);
-                                }
-                                samples = buffer;
-                            }
-
+                            // Run EBU R128 on native channel count before stereo duplication.
                             if let Some(ref mut ebu_r128) = ebu_r128 {
-                                ebu_r128.add_frames_f32(samples.as_slice())?;
-                                samples_processed += samples.len() as u64;
+                                ebu_r128.add_frames_f32(decoded_samples)?;
+                                samples_processed += input_samples_count;
 
                                 let progress =
                                     Player::processed(frames, samples_processed, channels);
@@ -313,9 +310,20 @@ impl Player {
                                 continue;
                             }
 
+                            samples_scratch.clear();
+                            if mono_playback {
+                                samples_scratch.reserve(decoded_samples.len() * 2);
+                                for &s in decoded_samples {
+                                    samples_scratch.push(s);
+                                    samples_scratch.push(s);
+                                }
+                            } else {
+                                samples_scratch.extend_from_slice(decoded_samples);
+                            }
+
                             // Apply any gain to the samples..
                             if let Some(gain) = self.gain {
-                                for sample in samples.iter_mut() {
+                                for sample in samples_scratch.iter_mut() {
                                     *sample *= gain as f32;
                                 }
                             }
@@ -328,7 +336,7 @@ impl Player {
                                 }
 
                                 if let Some(fade_amount) = fade_amount {
-                                    for sample in samples.iter_mut() {
+                                    for sample in samples_scratch.iter_mut() {
                                         *sample *= self.volume;
 
                                         // Has the fade amount dropped below 0?
@@ -346,10 +354,10 @@ impl Player {
 
                             // Flush the samples to the Audio Stream without panicking on closed output.
                             if let Some(audio_output) = &mut audio_output {
-                                audio_output.write(&samples)?;
+                                audio_output.write(&samples_scratch)?;
                             }
 
-                            samples_processed += samples.len() as u64;
+                            samples_processed += input_samples_count;
 
                             // Calculate the Current Processing Percent..
                             let progress = Player::processed(frames, samples_processed, channels);
@@ -494,12 +502,13 @@ impl Player {
 
     fn processed(total_frames: Option<u64>, current_frame: u64, channels: usize) -> u8 {
         // Calculate the Current Processing Percent..
-        if let Some(frames) = total_frames {
+        if let Some(frames) = total_frames
+            && frames > 0
+            && channels > 0
+        {
             let frames_processed = current_frame / channels as u64;
-            let processed_ratio = frames_processed as f64 / frames as f64;
-            let calc_percent = (processed_ratio * 100.) as u8;
-
-            return calc_percent;
+            let processed_ratio = (frames_processed as f64 / frames as f64).clamp(0.0, 1.0);
+            return (processed_ratio * 100.0) as u8;
         }
         0
     }

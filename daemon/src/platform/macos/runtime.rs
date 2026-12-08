@@ -35,15 +35,25 @@ pub async fn run(tx: mpsc::Sender<EventTriggers>, mut stop: Shutdown) -> Result<
         }
     }
 
+    // Always register SIGTERM before checking HANDLE_MACOS_AGGREGATES so launchd shutdown works
+    // even when aggregate management is disabled.
+    let mut stream = signal(SignalKind::terminate())?;
+
     if !HANDLE_MACOS_AGGREGATES.lock().unwrap().unwrap() {
+        select! {
+            Some(_) = stream.recv() => {
+                debug!("TERM Signal Received, Triggering STOP");
+                let _ = tx.send(EventTriggers::Stop(false)).await;
+            }
+            _ = stop.recv() => {
+                debug!("Runtime Ended (aggregates disabled)");
+            }
+        }
         return Ok(());
     }
 
     // Ticker to monitor for device changes..
     let mut ticker = time::interval(Duration::from_secs(2));
-
-    // Shutdown Handlers..
-    let mut stream = signal(SignalKind::terminate())?;
 
     // A list of devices, and a list of their associated AudioDeviceIDs..
     let mut device_map: HashMap<String, Vec<AudioDeviceID>> = HashMap::new();
@@ -116,33 +126,56 @@ pub async fn run(tx: mpsc::Sender<EventTriggers>, mut stop: Shutdown) -> Result<
 fn create_devices(device: CoreAudioDevice) -> Result<Vec<AudioDeviceID>> {
     let mut devices = vec![];
 
-    // Create the Aggregates for the Outputs..
-    for output in Outputs::iter() {
-        let aggregate = create_aggregate_device(output.get_name(), &device)?;
+    let build_res: Result<()> = (|| {
+        // Create the Aggregates for the Outputs..
+        for output in Outputs::iter() {
+            let aggregate = create_aggregate_device(output.get_name(), &device)?;
+            devices.push(aggregate);
 
-        add_sub_device(aggregate, device.uid.clone())?;
-        set_active_channels(aggregate, false, output.get_channels())?;
+            add_sub_device(aggregate, device.uid.clone())?;
+            set_active_channels(aggregate, false, output.get_channels())?;
+        }
 
-        devices.push(aggregate);
-    }
+        // Create the Aggregates for the Inputs..
+        for input in Inputs::iter() {
+            let aggregate = create_aggregate_device(input.get_name(), &device)?;
+            devices.push(aggregate);
 
-    // Create the Aggregates for the Inputs..
-    for input in Inputs::iter() {
-        let aggregate = create_aggregate_device(input.get_name(), &device)?;
-        add_sub_device(aggregate, device.uid.clone())?;
-        set_active_channels(aggregate, true, input.get_channels())?;
+            add_sub_device(aggregate, device.uid.clone())?;
+            set_active_channels(aggregate, true, input.get_channels())?;
+        }
 
-        devices.push(aggregate);
+        Ok(())
+    })();
+
+    if let Err(err) = build_res {
+        // Roll back any partially created aggregate devices so duplicate UIDs never stick.
+        if let Err(cleanup_err) = destroy_devices(&devices) {
+            warn!(
+                "Error rolling back partial CoreAudio aggregates: {}",
+                cleanup_err
+            );
+        }
+        return Err(err);
     }
 
     Ok(devices)
 }
 
-fn destroy_devices(devices: &Vec<AudioDeviceID>) -> Result<()> {
+fn destroy_devices(devices: &[AudioDeviceID]) -> Result<()> {
+    let mut first_err = None;
     for device in devices {
         debug!("Removing: {}", device);
-        destroy_aggregate_device(*device)?;
+        if let Err(err) = destroy_aggregate_device(*device) {
+            warn!("Unable to destroy CoreAudio aggregate {}: {}", device, err);
+            if first_err.is_none() {
+                first_err = Some(err);
+            }
+        }
     }
 
+    if let Some(err) = first_err {
+        return Err(err);
+    }
     Ok(())
 }

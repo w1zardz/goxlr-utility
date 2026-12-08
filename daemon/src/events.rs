@@ -5,6 +5,7 @@ use crate::primary_worker::DeviceStateChange;
 use crate::{SettingsHandle, Shutdown};
 use goxlr_ipc::{HttpSettings, PathTypes};
 use log::{debug, warn};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -74,7 +75,7 @@ pub async fn spawn_event_handler(
             Some(event) = rx.recv() => {
                 match event {
                     EventTriggers::TTSMessage(message) => {
-                        let _ = state.tts_sender.send(message).await;
+                        let _ = state.tts_sender.try_send(message);
                     }
                     EventTriggers::Stop(avoid_write) => {
                         if !triggered_device_stop {
@@ -139,84 +140,48 @@ pub async fn spawn_event_handler(
                         // Use the temp directory as the runtime for any launched apps..
                         let tmp_dir = std::env::temp_dir();
 
-                        let verified_exec = activate.filter(|exec| {
-                            if is_allowed_activator(exec) {
-                                true
+                        let verified_exec = activate.as_deref().and_then(|exec| {
+                            if let Some(path) = resolve_allowed_activator_path(exec) {
+                                Some(path)
                             } else {
                                 warn!("Blocked non-UI activator command; falling back to browser URL");
-                                false
+                                None
                             }
                         });
 
-                        #[cfg(not(unix))]
-                        {
-                            use windows_args;
-                            match verified_exec {
-                                Some(exec) => {
-                                    // Ok, we're going to force the app runtime into %TMP%, to
-                                    // prevent situations where it may need to write files.
-                                    let exec = exec.replace("%URL%", &url);
-                                    let mut args = windows_args::Args::parse_cmd(&exec);
-                                    if let Some(command) = args.next() {
-                                        let result = Command::new(command)
-                                            .current_dir(tmp_dir)
-                                            .args(args)
-                                            .stdout(Stdio::null())
-                                            .stderr(Stdio::null())
-                                            .spawn();
+                        // Spawn the validated executable path directly with zero arguments (no
+                        // shell or command-line splitting) to close argument-injection RCE.
+                        match verified_exec {
+                            Some(exec_path) if Path::new(exec_path).is_file() => {
+                                debug!("Attempting to Execute UI wrapper: {}", exec_path);
+                                let result = Command::new(exec_path)
+                                    .current_dir(tmp_dir)
+                                    .stdout(Stdio::null())
+                                    .stderr(Stdio::null())
+                                    .spawn();
 
-                                        if let Err(error) = result {
-                                            warn!("Error Executing command: {:?}, falling back", error);
-                                            if let Err(error) = open::that(url) {
-                                                warn!("Error Opening URL: {:?}", error);
-                                            }
-                                        }
-                                    }
-                                },
-                                None => {
+                                if let Err(error) = result {
+                                    warn!("Error Executing UI wrapper: {:?}, falling back", error);
                                     if let Err(error) = open::that(url) {
                                         warn!("Error Opening URL: {:?}", error);
                                     }
                                 }
                             }
-                        }
-
-                        #[cfg(unix)]
-                        {
-                            use shell_words;
-                            match verified_exec {
-                                Some(exec) => {
-                                    let exec = exec.replace("%URL%", &url);
-                                    if let Ok(params) = shell_words::split(&exec)
-                                        && !params.is_empty()
-                                    {
-                                        debug!("Attempting to Execute: {:?}", params);
-                                        let result = Command::new(&params[0])
-                                            .current_dir(tmp_dir)
-                                            .args(&params[1..])
-                                            .stdout(Stdio::null())
-                                            .stderr(Stdio::null())
-                                            .spawn();
-
-                                        if let Err(error) = result {
-                                            warn!("Error Executing command: {:?}, falling back", error);
-                                            if let Err(error) = open::that(url) {
-                                                warn!("Error Opening URL: {:?}", error);
-                                            }
-                                        }
-
-                                    } else if let Err(error) = open::that(url) {
-                                        warn!("Error Opening URL: {:?}", error);
-                                    }
-                                },
-                                None => {
-                                    if let Err(error) = open::that(url) {
-                                        warn!("Error Opening URL: {:?}", error);
-                                    }
+                            Some(exec_path) => {
+                                warn!(
+                                    "Configured UI wrapper not found at '{}', falling back to browser URL",
+                                    exec_path
+                                );
+                                if let Err(error) = open::that(url) {
+                                    warn!("Error Opening URL: {:?}", error);
+                                }
+                            }
+                            None => {
+                                if let Err(error) = open::that(url) {
+                                    warn!("Error Opening URL: {:?}", error);
                                 }
                             }
                         }
-
                     }
                 }
             },
@@ -235,12 +200,16 @@ fn get_util_url(state: &DaemonState) -> String {
     format!("http://{}:{}/", host, state.http_settings.port)
 }
 
-/// Validates that an activator command points solely to the official GoXLR Utility UI wrapper
-/// executable with no extra shell arguments, preventing RCE via HTTP/settings tampering.
-pub(crate) fn is_allowed_activator(raw: &str) -> bool {
+/// Extracts and validates an activator path pointing strictly to an absolute, non-UNC,
+/// non-traversal `goxlr-utility-ui(.exe)` binary for the target OS with no extra arguments.
+pub(crate) fn resolve_allowed_activator_path(raw: &str) -> Option<&str> {
+    resolve_allowed_activator_path_for_os(raw, cfg!(windows))
+}
+
+fn resolve_allowed_activator_path_for_os(raw: &str, windows: bool) -> Option<&str> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.chars().any(|c| c.is_control()) {
-        return false;
+        return None;
     }
 
     let unquoted = if (trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2)
@@ -251,35 +220,93 @@ pub(crate) fn is_allowed_activator(raw: &str) -> bool {
         trimmed
     };
 
-    if unquoted.contains('"') || unquoted.contains('\'') {
-        return false;
+    if unquoted.is_empty() || unquoted.contains('"') || unquoted.contains('\'') {
+        return None;
     }
 
-    let Some(file_name) = unquoted.rsplit(['/', '\\']).next() else {
-        return false;
-    };
+    // Reject UNC / device / mixed-separator network paths (`\\`, `//`, `/\`, `\/`).
+    let bytes = unquoted.as_bytes();
+    if matches!(bytes.get(..2), Some([b'/' | b'\\', b'/' | b'\\'])) {
+        return None;
+    }
 
-    file_name.eq_ignore_ascii_case("goxlr-utility-ui.exe")
-        || file_name.eq_ignore_ascii_case("goxlr-utility-ui")
+    if windows {
+        let is_windows_abs = bytes.len() >= 3
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+            && (bytes[2] == b'\\' || bytes[2] == b'/');
+        if !is_windows_abs || unquoted[2..].contains(':') {
+            return None;
+        }
+    } else if bytes.first() != Some(&b'/') || unquoted.contains('\\') {
+        return None;
+    }
+
+    // Reject parent-directory traversal components.
+    if unquoted.split(['/', '\\']).any(|part| part == "..") {
+        return None;
+    }
+
+    let file_name = unquoted.rsplit(['/', '\\']).next()?;
+    if (windows && file_name.eq_ignore_ascii_case("goxlr-utility-ui.exe"))
+        || (!windows && file_name.eq_ignore_ascii_case("goxlr-utility-ui"))
+    {
+        Some(unquoted)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn is_allowed_activator(raw: &str) -> bool {
+    resolve_allowed_activator_path(raw).is_some()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_allowed_activator;
+    use super::resolve_allowed_activator_path_for_os;
 
     #[test]
     fn allows_native_ui_wrapper_and_blocks_arbitrary_commands() {
-        assert!(is_allowed_activator(
-            "\"C:\\Users\\example\\AppData\\Local\\Programs\\GoXLR Utility\\goxlr-utility-ui.exe\""
-        ));
-        assert!(is_allowed_activator("/usr/bin/goxlr-utility-ui"));
-        assert!(!is_allowed_activator("cmd.exe /c calc.exe"));
-        assert!(!is_allowed_activator(
-            "\"C:\\Users\\example\\goxlr-utility-ui.exe\" --extra-arg"
-        ));
-        assert!(!is_allowed_activator(
-            "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\""
-        ));
-        assert!(!is_allowed_activator(""));
+        assert!(
+            resolve_allowed_activator_path_for_os(
+                "\"C:\\Users\\example\\AppData\\Local\\Programs\\GoXLR Utility\\goxlr-utility-ui.exe\"",
+                true
+            )
+            .is_some()
+        );
+        assert!(
+            resolve_allowed_activator_path_for_os("/usr/bin/goxlr-utility-ui", false).is_some()
+        );
+
+        // Cross-OS, UNC, mixed-separator UNC, relative, and argument-injection bypasses.
+        for (payload, win) in [
+            ("cmd.exe /c calc.exe", true),
+            ("cmd.exe /c calc.exe /goxlr-utility-ui.exe", true),
+            ("sh -c id /goxlr-utility-ui", false),
+            ("\\\\attacker\\share\\goxlr-utility-ui.exe", true),
+            ("/\\attacker\\share\\goxlr-utility-ui.exe", true),
+            ("\\/attacker/share/goxlr-utility-ui.exe", true),
+            ("//attacker/share/goxlr-utility-ui", false),
+            ("/usr/bin/goxlr-utility-ui.exe", true),
+            ("C:/goxlr-utility-ui", false),
+            ("C:\\foo:bar\\goxlr-utility-ui.exe", true),
+            ("C:\\Users\\..\\goxlr-utility-ui.exe", true),
+            (
+                "\"C:\\Users\\example\\goxlr-utility-ui.exe\" --extra-arg",
+                true,
+            ),
+            (
+                "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\"",
+                true,
+            ),
+            ("goxlr-utility-ui.exe", true),
+            ("", true),
+            ("", false),
+        ] {
+            assert!(
+                resolve_allowed_activator_path_for_os(payload, win).is_none(),
+                "expected blocked activator for payload={payload:?} windows={win}"
+            );
+        }
     }
 }

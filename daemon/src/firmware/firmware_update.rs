@@ -38,6 +38,19 @@ pub struct FirmwareUpdateDevice {
     pub source: FirmwareSource,
 }
 
+/// Removes a temporary firmware upload created by `/firmware-upload/{serial}` without
+/// touching user-specified local file paths.
+pub fn cleanup_uploaded_temp_file(path: &std::path::Path) {
+    let temp_dir = std::env::temp_dir();
+    if path.parent() == Some(temp_dir.as_path())
+        && let Some(name) = path.file_name().and_then(|n| n.to_str())
+        && name.starts_with("goxlr-fw-")
+        && name.ends_with(".bin")
+    {
+        let _ = fs::remove_file(path);
+    }
+}
+
 pub async fn start_firmware_update(settings: FirmwareUpdateSettings) {
     info!("Beginning Firmware Update...");
     let sender = settings.sender.clone();
@@ -45,6 +58,9 @@ pub async fn start_firmware_update(settings: FirmwareUpdateSettings) {
 
     if let Err(e) = set_update_state(&device.serial, sender.clone(), UpdateState::Starting).await {
         error!("Something's gone horribly wrong: {}", e);
+        if let Some(path) = &settings.file {
+            cleanup_uploaded_temp_file(path);
+        }
         return;
     }
 
@@ -57,6 +73,9 @@ pub async fn start_firmware_update(settings: FirmwareUpdateSettings) {
     let file_info = match file_info {
         Ok(file) => file,
         Err(e) => {
+            if let Some(path) = &settings.file {
+                cleanup_uploaded_temp_file(path);
+            }
             send_error(&device.serial, sender, e.to_string()).await;
             return;
         }
@@ -69,6 +88,7 @@ pub async fn start_firmware_update(settings: FirmwareUpdateSettings) {
     }
 
     if file_info.device_type != device.device_type {
+        cleanup_uploaded_temp_file(&file_info.path);
         let error = String::from("Firmware is not compatible with the device");
         send_error(&device.serial, sender, error).await;
         return;
@@ -97,9 +117,13 @@ pub async fn do_firmware_update(settings: FirmwareUpdateSettings, file_info: Fir
     let device = settings.device;
 
     // Ok, when we get here we should be good to go, grab the firmware bytes from disk..
-    let firmware = match fs::read(file_info.path) {
-        Ok(bytes) => bytes,
+    let firmware = match fs::read(&file_info.path) {
+        Ok(bytes) => {
+            cleanup_uploaded_temp_file(&file_info.path);
+            bytes
+        }
         Err(e) => {
+            cleanup_uploaded_temp_file(&file_info.path);
             let error = format!("Unable to load firmware from disk: {e}");
             send_error(&device.serial, sender, error).await;
             return;
@@ -231,9 +255,13 @@ async fn download_firmware(device: &FirmwareUpdateDevice, sender: Sender) -> Res
     let mut last_percent = 0;
 
     let client = ClientBuilder::new()
-        .connect_timeout(Duration::from_secs(2))
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(120))
         .build()?;
     let res = client.get(url).send().await?;
+    if !res.status().is_success() {
+        bail!("Firmware download returned HTTP status {}", res.status());
+    }
     if let Some(size) = res.content_length() {
         let mut downloaded: u64 = 0;
         let mut stream = res.bytes_stream();
@@ -382,6 +410,9 @@ async fn validate_upload(serial: &str, sender: Sender, firmware_size: u32) -> Re
 
         sender.send(message).await?;
         let response = receiver.await??;
+        if response.count == 0 {
+            bail!("Device reported 0 validated bytes while firmware bytes remain");
+        }
 
         processed_bytes += response.count;
         if processed_bytes > firmware_size {
@@ -414,6 +445,7 @@ async fn hardware_verify(serial: &str, sender: Sender) -> Result<()> {
 
     let mut complete = false;
     while !complete {
+        sleep(Duration::from_millis(100)).await;
         let (oneshot, receiver) = oneshot::channel();
         let message = FirmwareMessages::PollHardwareVerify(oneshot);
         let message = FirmwareRequest::FirmwareMessage(serial.to_owned(), message);
@@ -426,7 +458,11 @@ async fn hardware_verify(serial: &str, sender: Sender) -> Result<()> {
         let processed = response.processed_bytes;
         let total = response.total_bytes;
 
-        let percent = ((processed as f32 / total as f32) * 100.) as u8;
+        let percent = if total > 0 {
+            ((processed as f32 / total as f32) * 100.).min(100.) as u8
+        } else {
+            0
+        };
         if percent != last_percent {
             last_percent = percent;
             set_update_stage_percent(serial, sender.clone(), percent).await?;
@@ -448,6 +484,7 @@ async fn hardware_write(serial: &str, sender: Sender) -> Result<()> {
 
     let mut complete = false;
     while !complete {
+        sleep(Duration::from_millis(100)).await;
         let (oneshot, receiver) = oneshot::channel();
         let message = FirmwareMessages::PollHardwareWrite(oneshot);
         let message = FirmwareRequest::FirmwareMessage(serial.to_owned(), message);
@@ -460,7 +497,11 @@ async fn hardware_write(serial: &str, sender: Sender) -> Result<()> {
         let processed = response.processed_bytes;
         let total = response.total_bytes;
 
-        let percent = ((processed as f32 / total as f32) * 100.) as u8;
+        let percent = if total > 0 {
+            ((processed as f32 / total as f32) * 100.).min(100.) as u8
+        } else {
+            0
+        };
         if percent != last_percent {
             last_percent = percent;
             set_update_stage_percent(serial, sender.clone(), percent).await?;

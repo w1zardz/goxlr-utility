@@ -304,8 +304,8 @@ async fn run_utility() -> Result<()> {
     // Create the Global Event Channel..
     let (global_tx, global_rx) = mpsc::channel(32);
 
-    // Create the 'Patch' Sending Channel..
-    let (broadcast_tx, broadcast_rx) = broadcast::channel(16);
+    // Create the 'Patch' Sending Channel with headroom for rapid fader/encoder drags.
+    let (broadcast_tx, broadcast_rx) = broadcast::channel(128);
     drop(broadcast_rx);
 
     // Create the USB Event Channel..
@@ -326,8 +326,8 @@ async fn run_utility() -> Result<()> {
 
     // Configure Showing the Tray Icon
     let show_tray = Arc::new(AtomicBool::new(settings.get_show_tray_icon().await));
-    if let Some(override_tray) = args.disable_tray {
-        show_tray.store(override_tray, Ordering::Relaxed);
+    if let Some(disable_tray) = args.disable_tray {
+        show_tray.store(!disable_tray, Ordering::Relaxed);
     }
 
     // Configure, and Start the File Manager Service..

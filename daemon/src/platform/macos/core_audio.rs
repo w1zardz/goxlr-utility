@@ -9,7 +9,7 @@ use anyhow::bail;
 use core_foundation::array::{
     CFArrayAppendValue, CFArrayCreateMutable, CFMutableArrayRef, kCFTypeArrayCallBacks,
 };
-use core_foundation::base::{CFType, TCFType, ToVoid, UInt32, kCFAllocatorDefault};
+use core_foundation::base::{CFRelease, CFType, TCFType, ToVoid, UInt32, kCFAllocatorDefault};
 use core_foundation::boolean::CFBoolean;
 use core_foundation::dictionary::{CFDictionary, CFMutableDictionary, CFMutableDictionaryRef};
 use core_foundation::number::CFNumber;
@@ -26,11 +26,23 @@ use coreaudio_sys::{
     kAudioObjectUnknown, kAudioPlugInCreateAggregateDevice, kAudioPlugInDestroyAggregateDevice,
 };
 use goxlr_usb::{PID_GOXLR_FULL, PID_GOXLR_MINI, VID_GOXLR};
-use io_kit_sys::types::io_iterator_t;
+use io_kit_sys::types::{io_iterator_t, io_object_t};
 use io_kit_sys::{
-    IOIteratorNext, IORegistryEntryCreateCFProperties, IOServiceGetMatchingServices,
-    IOServiceMatching, kIOMasterPortDefault,
+    IOIteratorNext, IOObjectRelease, IORegistryEntryCreateCFProperties,
+    IOServiceGetMatchingServices, IOServiceMatching, kIOMasterPortDefault,
 };
+
+struct IoObjectGuard(io_object_t);
+
+impl Drop for IoObjectGuard {
+    fn drop(&mut self) {
+        if self.0 != 0 {
+            unsafe {
+                IOObjectRelease(self.0);
+            }
+        }
+    }
+}
 
 const CORE_AUDIO_UID: &str = "com.apple.audio.CoreAudio";
 const AGGREGATE_PREFIX: &str = "GoXLR-Utility::Aggregate";
@@ -48,27 +60,28 @@ pub fn get_id_for_uid(uid: &str) -> anyhow::Result<AudioObjectID> {
         mElement: kAudioObjectPropertyElementMaster,
     };
 
-    let size = 0u32;
+    let mut size = 0u32;
     let status = unsafe {
         AudioObjectGetPropertyDataSize(
             kAudioObjectSystemObject,
             &properties,
             0,
             ptr::null(),
-            &size as *const _ as *mut _,
+            &mut size,
         )
     };
     if status != kAudioHardwareNoError as i32 {
         bail!("Error Lookup up Bundle ID: {}", status);
     }
 
-    // If our size is 0, something's gone terribly wrong :D
-    assert_ne!(size, 0);
+    if size == 0 {
+        bail!("CoreAudio returned zero property size for bundle lookup");
+    }
 
     let mut plugin_id = kAudioObjectUnknown;
     let plugin_ref = CFString::new(uid);
 
-    let translation_value = AudioValueTranslation {
+    let mut translation_value = AudioValueTranslation {
         mInputData: &plugin_ref as *const CFString as *mut c_void,
         mInputDataSize: mem::size_of::<CFString>() as u32,
         mOutputData: &mut plugin_id as *mut AudioObjectID as *mut c_void,
@@ -81,8 +94,8 @@ pub fn get_id_for_uid(uid: &str) -> anyhow::Result<AudioObjectID> {
             &properties,
             0,
             ptr::null(),
-            &size as *const _ as *mut _,
-            &translation_value as *const _ as *mut _,
+            &mut size,
+            (&mut translation_value as *mut AudioValueTranslation).cast(),
         )
     };
 
@@ -93,33 +106,7 @@ pub fn get_id_for_uid(uid: &str) -> anyhow::Result<AudioObjectID> {
 }
 
 pub fn get_uid_for_id(id: AudioObjectID) -> anyhow::Result<String> {
-    let properties = AudioObjectPropertyAddress {
-        mSelector: kAudioDevicePropertyDeviceUID,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMaster,
-    };
-
-    let uid: CFStringRef = null();
-    let size = mem::size_of::<CFStringRef>();
-
-    let uid = unsafe {
-        let status = AudioObjectGetPropertyData(
-            id,
-            &properties,
-            0,
-            null(),
-            &size as *const _ as *mut _,
-            &uid as *const _ as *mut _,
-        );
-
-        if status != kAudioHardwareNoError as i32 {
-            bail!("Error Extracting UID for {}", id);
-        }
-
-        CFString::wrap_under_get_rule(uid)
-    };
-
-    Ok(uid.to_string())
+    read_core_audio_string(id, kAudioDevicePropertyDeviceUID)
 }
 
 pub fn create_aggregate_device(channel: String, device: &CoreAudioDevice) -> Result<AudioDeviceID> {
@@ -175,7 +162,7 @@ pub fn create_aggregate_device(channel: String, device: &CoreAudioDevice) -> Res
         ),
     ]);
 
-    let device_id = kAudioObjectUnknown;
+    let mut device_id = kAudioObjectUnknown;
     let status = unsafe {
         AudioObjectGetPropertyData(
             core_audio_id,
@@ -183,7 +170,7 @@ pub fn create_aggregate_device(channel: String, device: &CoreAudioDevice) -> Res
             mem::size_of_val(&dictionary) as UInt32,
             &dictionary as *const _ as *const c_void,
             &mut size as *mut UInt32,
-            &device_id as *const _ as *mut _,
+            (&mut device_id as *mut AudioDeviceID).cast(),
         )
     };
 
@@ -201,7 +188,7 @@ pub fn create_aggregate_device(channel: String, device: &CoreAudioDevice) -> Res
     Ok(device_id)
 }
 
-pub fn destroy_aggregate_device(aggregate: AudioDeviceID) -> Result<()> {
+pub fn destroy_aggregate_device(mut aggregate: AudioDeviceID) -> Result<()> {
     let core_audio_id = get_id_for_uid(CORE_AUDIO_UID)?;
 
     let properties = AudioObjectPropertyAddress {
@@ -210,8 +197,7 @@ pub fn destroy_aggregate_device(aggregate: AudioDeviceID) -> Result<()> {
         mElement: kAudioObjectPropertyElementMaster,
     };
 
-    // I should probably have a method for this..
-    let size = mem::size_of::<AudioDeviceID>();
+    let mut size = mem::size_of::<AudioDeviceID>() as u32;
 
     let status = unsafe {
         AudioObjectGetPropertyData(
@@ -219,8 +205,8 @@ pub fn destroy_aggregate_device(aggregate: AudioDeviceID) -> Result<()> {
             &properties,
             0,
             null(),
-            &size as *const _ as *mut _,
-            &aggregate as *const _ as *mut _,
+            &mut size,
+            (&mut aggregate as *mut AudioDeviceID).cast(),
         )
     };
 
@@ -236,7 +222,11 @@ pub fn add_sub_device(aggregate: AudioDeviceID, uid: String) -> anyhow::Result<(
     // Ok, we need to add a sub-device to our aggregate (this is usually our GoXLR)..
     unsafe {
         let sub_device = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
-        CFArrayAppendValue(sub_device, CFString::new(&uid).to_void());
+        if sub_device.is_null() {
+            bail!("Unable to allocate CoreFoundation sub-device array");
+        }
+        let cf_uid = CFString::new(&uid);
+        CFArrayAppendValue(sub_device, cf_uid.to_void());
 
         let properties = AudioObjectPropertyAddress {
             mSelector: kAudioAggregateDevicePropertyFullSubDeviceList,
@@ -253,6 +243,7 @@ pub fn add_sub_device(aggregate: AudioDeviceID, uid: String) -> anyhow::Result<(
             size as UInt32,
             &sub_device as *const _ as *const c_void,
         );
+        CFRelease(sub_device.cast());
 
         if status != kAudioHardwareNoError as i32 {
             bail!("Error Executing Add: {}", status);
@@ -280,68 +271,29 @@ pub fn set_active_channels(
         mElement: kAudioObjectPropertyElementMaster,
     };
 
-    unsafe {
+    let status = unsafe {
         let value: [UInt32; 2] = [channels.left, channels.right];
 
         let size = mem::size_of::<UInt32>() * 2;
-        let _ = AudioObjectSetPropertyData(
+        AudioObjectSetPropertyData(
             id,
             &properties,
             0,
             ptr::null(),
             size as UInt32,
             &value as *const _ as *const c_void,
-        );
+        )
+    };
+    if status != kAudioHardwareNoError as i32 {
+        bail!("Unable to set preferred stereo channels: {}", status);
     }
 
     Ok(())
 }
 
 pub fn find_all_existing_aggregates() -> Result<Vec<AudioDeviceID>> {
-    // Ok, we need to ask CoreAudio for a list of devices via kAudioHardwarePropertyDevices, then
-    // iterate them all, fetch their UIDs, then compare it against ours.
-    let properties = AudioObjectPropertyAddress {
-        mSelector: kAudioHardwarePropertyDevices,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMaster,
-    };
-
-    // Get the response size so we can prepare for it..
-    let size = 0u32;
-    let status = unsafe {
-        AudioObjectGetPropertyDataSize(
-            kAudioObjectSystemObject,
-            &properties,
-            0,
-            null(),
-            &size as *const _ as *mut _,
-        )
-    };
-    if status != kAudioHardwareNoError as i32 {
-        bail!("CoreAudio Error: {}", status);
-    }
-
-    // We know that this request returns a list of AudioDeviceIDs, so we can work out how
-    // many devices we're going to get back..
-    let count: usize = size as usize / mem::size_of::<AudioDeviceID>();
-    let mut device_ids: Vec<AudioDeviceID> = vec![];
-    device_ids.reserve_exact(count);
-    let status = unsafe {
-        let status = AudioObjectGetPropertyData(
-            kAudioObjectSystemObject,
-            &properties,
-            0,
-            null(),
-            &size as *const _ as *mut _,
-            device_ids.as_mut_ptr() as *mut _,
-        );
-        device_ids.set_len(count);
-        status
-    };
-
-    if status != kAudioHardwareNoError as i32 {
-        bail!("CoreAudio Error: {}", status);
-    }
+    let device_ids =
+        read_core_audio_numbers(kAudioObjectSystemObject, kAudioHardwarePropertyDevices)?;
 
     let mut device_list = Vec::new();
     for device in device_ids {
@@ -372,60 +324,81 @@ pub fn get_goxlr_devices() -> Result<Vec<CoreAudioDevice>> {
     if status != KERN_SUCCESS as i32 {
         bail!("Failed to Get Matching Service: {}", status);
     }
+    let iterator = IoObjectGuard(unsafe { iterator.assume_init() });
 
-    let vid = CFString::new("idVendor");
-    let pid = CFString::new("idProduct");
-    let uid = CFString::new("IOAudioEngineGlobalUniqueID");
-    let dsc = CFString::new("IOAudioEngineDescription");
+    let vid_key = CFString::new("idVendor");
+    let pid_key = CFString::new("idProduct");
+    let uid_key = CFString::new("IOAudioEngineGlobalUniqueID");
+    let dsc_key = CFString::new("IOAudioEngineDescription");
 
     loop {
-        let service = unsafe { IOIteratorNext(iterator.assume_init()) };
+        let service = unsafe { IOIteratorNext(iterator.0) };
         if service == 0 {
             break;
         }
+        let _service_guard = IoObjectGuard(service);
 
-        // Pull the properties for this device..
+        // Pull the properties for this device, checking return status to avoid uninit UB
+        // when a USB device disappears mid-scan (e.g. KVM unplug).
         let mut dictionary = mem::MaybeUninit::<CFMutableDictionaryRef>::uninit();
-        unsafe {
+        let prop_status = unsafe {
             IORegistryEntryCreateCFProperties(
                 service,
                 dictionary.as_mut_ptr(),
                 kCFAllocatorDefault,
                 0,
-            );
+            )
+        };
+        if prop_status != KERN_SUCCESS as i32 {
+            continue;
         }
-        let properties: CFDictionary<CFString, CFType> = unsafe {
-            CFMutableDictionary::wrap_under_get_rule(dictionary.assume_init()).to_immutable()
+        let dict_ptr = unsafe { dictionary.assume_init() };
+        if dict_ptr.is_null() {
+            continue;
+        }
+        // IORegistryEntryCreateCFProperties follows the Create Rule (caller owns the dictionary).
+        let properties: CFDictionary<CFString, CFType> =
+            unsafe { CFMutableDictionary::wrap_under_create_rule(dict_ptr).to_immutable() };
+
+        let Some(vid_val) = properties
+            .find(&vid_key)
+            .and_then(|v| v.downcast::<CFNumber>())
+            .and_then(|n| n.to_i32())
+        else {
+            continue;
+        };
+        if vid_val != VID_GOXLR as i32 {
+            continue;
+        }
+
+        let Some(pid_val) = properties
+            .find(&pid_key)
+            .and_then(|v| v.downcast::<CFNumber>())
+            .and_then(|n| n.to_i32())
+        else {
+            continue;
+        };
+        if pid_val != PID_GOXLR_FULL as i32 && pid_val != PID_GOXLR_MINI as i32 {
+            continue;
+        }
+
+        let Some(uid_val) = properties
+            .find(&uid_key)
+            .and_then(|v| v.downcast::<CFString>())
+        else {
+            continue;
+        };
+        let Some(description) = properties
+            .find(&dsc_key)
+            .and_then(|v| v.downcast::<CFString>())
+        else {
+            continue;
         };
 
-        // Check to see if this result includes 'idVendor' and 'idProduct'..
-        if properties.contains_key(&pid) && properties.contains_key(&vid) {
-            // Pull out the values..
-            let vid = properties.get(&vid).downcast::<CFNumber>().unwrap();
-            let pid = properties.get(&pid).downcast::<CFNumber>().unwrap();
-
-            // Check whether the Vendor is TC-Helicon..
-            if vid.to_i32().unwrap() != VID_GOXLR as i32 {
-                continue;
-            }
-
-            let pid = pid.to_i32().unwrap();
-            // Check whether we're a GoXLR
-            if pid == PID_GOXLR_FULL as i32 || pid == PID_GOXLR_MINI as i32 {
-                // Get the UID of this device..
-                if properties.contains_key(&uid) {
-                    let uid = properties.get(&uid).downcast::<CFString>().unwrap();
-
-                    if properties.contains_key(&dsc) {
-                        let description = properties.get(&dsc).downcast::<CFString>().unwrap();
-                        devices.push(CoreAudioDevice {
-                            display_name: description.to_string(),
-                            uid: uid.to_string(),
-                        });
-                    }
-                }
-            }
-        }
+        devices.push(CoreAudioDevice {
+            display_name: description.to_string(),
+            uid: uid_val.to_string(),
+        });
     }
 
     // macOS Tahoe's user-space USB audio driver does not publish IOAudioEngine

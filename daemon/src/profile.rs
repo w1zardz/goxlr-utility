@@ -153,6 +153,7 @@ impl ProfileAdapter {
     }
 
     pub fn load_preset(&mut self, name: String, directories: Vec<&Path>) -> Result<()> {
+        crate::files::validate_file_stem(&name)?;
         let mut dir_list = "".to_string();
 
         // Loop through the provided directories, and try to find the preset..
@@ -418,7 +419,19 @@ impl ProfileAdapter {
 
         let mut icon_path = None;
         if let Some(file) = scribble.icon_file() {
-            icon_path = Some(path.join(file));
+            let candidate = Path::new(&file);
+            if !candidate.is_absolute()
+                && !candidate.components().any(|c| {
+                    matches!(
+                        c,
+                        std::path::Component::ParentDir
+                            | std::path::Component::RootDir
+                            | std::path::Component::Prefix(_)
+                    )
+                })
+            {
+                icon_path = Some(path.join(candidate));
+            }
         }
 
         get_scribble(

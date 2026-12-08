@@ -47,7 +47,7 @@ type VendorRequestIn =
     unsafe extern "C" fn(u32, u32, u32, u32, u32, u16, u16, *mut u8, *mut u8, u32) -> u32;
 type RegisterDeviceNotification = unsafe extern "C" fn(u32, u32, HANDLE, u32) -> u32;
 type RegisterPnpNotification = unsafe extern "C" fn(HANDLE, HANDLE, u32, u32, u32) -> u32;
-type ReadDeviceNotification = unsafe extern "C" fn(u32, *const u32, *mut u8, u32, *mut u32) -> u32;
+type ReadDeviceNotification = unsafe extern "C" fn(u32, *mut u32, *mut u8, u32, *mut u32) -> u32;
 type StatusCodeString = unsafe extern "C" fn(u32) -> *const i8;
 type CloseDevice = unsafe extern "C" fn(u32) -> u32;
 
@@ -82,7 +82,7 @@ fn locate_library() -> String {
 pub struct TUSBAudio<'lib> {
     // Need to enumerate..
     pnp_thread_running: Arc<Mutex<bool>>,
-    discovered_devices: Arc<Mutex<Vec<String>>>,
+    discovered_devices: Arc<Mutex<Vec<(u32, String)>>>,
 
     // API Related Commands
     get_api_version: Symbol<'lib, GetAPIVersion>,
@@ -217,6 +217,9 @@ impl TUSBAudio<'_> {
 
     fn get_error(&self, error: u32) -> String {
         let res = unsafe { (self.status_code_string)(error) };
+        if res.is_null() {
+            return format!("Unknown TUSBAudio status ({error:#x})");
+        }
         let text = unsafe { CStr::from_ptr(res) };
 
         text.to_string_lossy().to_string()
@@ -228,6 +231,10 @@ impl TUSBAudio<'_> {
     }
 
     fn detect_devices(&self) -> Result<()> {
+        let mut discovered = self
+            .discovered_devices
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut result_vec = Vec::new();
         self.enumerate_devices();
 
@@ -236,7 +243,7 @@ impl TUSBAudio<'_> {
             match self.open_device_by_index(i) {
                 Ok(handle) => {
                     match self.get_device_id_string(handle) {
-                        Ok(handle) => result_vec.push(handle),
+                        Ok(id) => result_vec.push((i, id)),
                         Err(e) => warn!("Unable to Open Device Handle: {}", e),
                     }
                     // Try to close it, just in case..
@@ -249,14 +256,18 @@ impl TUSBAudio<'_> {
         }
 
         // All devices handled, replace the stored vec..
-        let mut discovered = self.discovered_devices.lock().unwrap();
         *discovered = result_vec;
 
         Ok(())
     }
 
     pub fn get_devices(&self) -> Vec<String> {
-        self.discovered_devices.lock().unwrap().clone()
+        self.discovered_devices
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .iter()
+            .map(|(_, id)| id.clone())
+            .collect()
     }
 
     fn get_device_count(&self) -> u32 {
@@ -382,14 +393,15 @@ impl TUSBAudio<'_> {
     }
 
     pub fn open_device_by_identifier(&self, identifier: String) -> Result<u32> {
-        let device_index = self
+        let discovered = self
             .discovered_devices
             .lock()
-            .unwrap()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let &(driver_index, _) = discovered
             .iter()
-            .position(|id| identifier == id.clone())
+            .find(|(_, id)| *id == identifier)
             .ok_or_else(|| anyhow!("Cannot Find Device"))?;
-        self.open_device_by_index(device_index.try_into()?)
+        self.open_device_by_index(driver_index)
     }
 
     fn open_device_by_index(&self, device_index: u32) -> Result<u32> {
@@ -436,9 +448,6 @@ impl TUSBAudio<'_> {
         // Stack-allocated notification buffer (avoids both heap allocation and Vec header corruption).
         let mut buffer = [0_u8; 1024];
 
-        // Honestly don't know what this variable does, but 0 seems to work.
-        let a = 0;
-
         if callbacks.ready_notifier.send(true).is_err() {
             warn!("Error Sending Ready Notification..");
             terminator.store(true, Ordering::Relaxed);
@@ -451,11 +460,12 @@ impl TUSBAudio<'_> {
             if wait_result != WAIT_TIMEOUT {
                 // Check the Queued Events :)
                 loop {
+                    let mut event_type: u32 = 0;
                     let mut response_len: u32 = 0;
                     let event_result = unsafe {
                         (self.read_device_notification)(
                             handle,
-                            &a,
+                            &mut event_type,
                             buffer.as_mut_ptr(),
                             buffer.len() as u32,
                             &mut response_len,
@@ -501,20 +511,23 @@ impl TUSBAudio<'_> {
                         continue;
                     }
 
-                    if event_response[0] == 1
-                        && event_response[1] == 1
-                        && event_response[2] == 0
-                        && let Some(identifier) = &*identifier.lock().unwrap()
-                    {
-                        // A button or fader interrupt has been received.
-                        if callbacks.input_changed.capacity() > 0 {
-                            let se = callbacks.input_changed.blocking_send(identifier.clone());
-                            if se.is_err() {
-                                warn!("Error sending Callback! {:?}", se.err());
-
-                                // Something's gone horribly wrong!
-                                terminator.store(true, Ordering::Relaxed);
-                                break;
+                    if event_response[0] == 1 && event_response[1] == 1 && event_response[2] == 0 {
+                        // Clone identifier inside a short lock scope and send non-blockingly to
+                        // prevent AB-BA deadlocks with trigger_disconnect() on daemon_identifier.
+                        let daemon_id = identifier
+                            .lock()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner())
+                            .clone();
+                        if let Some(daemon_id) = daemon_id {
+                            match callbacks.input_changed.try_send(daemon_id) {
+                                Ok(()) | Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {}
+                                Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
+                                    warn!(
+                                        "Input event receiver closed, stopping notification loop"
+                                    );
+                                    terminator.store(true, Ordering::Relaxed);
+                                    break;
+                                }
                             }
                         }
                     }
@@ -546,9 +559,12 @@ impl TUSBAudio<'_> {
 
                     // Also trigger an 'input_changed' event, so the main handler can discover that
                     // we're dead if it wasn't previously active..
-                    if let Some(identifier) = &*identifier.lock().unwrap() {
-                        // Trigger a callback to the main event handler, so it can check..
-                        let _ = callbacks.input_changed.try_send(identifier.clone());
+                    let daemon_id = identifier
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                        .clone();
+                    if let Some(daemon_id) = daemon_id {
+                        let _ = callbacks.input_changed.try_send(daemon_id);
                     }
                     warn!("Event Thread Terminated");
                     bail!("Thread Terminated!");
@@ -560,6 +576,8 @@ impl TUSBAudio<'_> {
                         unsafe { (self.register_device_notification)(handle, u32::MAX, event, 0) };
                     if result != 0 {
                         let _ = TUSB_INTERFACE.close_device(handle);
+                        terminator.store(true, Ordering::Relaxed);
+                        let _ = callbacks.data_read.try_send(false);
                         bail!("Unable to register notifications");
                     }
                 }

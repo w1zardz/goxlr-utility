@@ -1,8 +1,9 @@
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::{mem, ptr};
 
 use anyhow::{Result, bail};
@@ -100,12 +101,16 @@ fn run_loop(msg_window: HWND, state: DaemonState) {
         SetTimer(Some(msg_window), 120, 250, None);
         loop {
             let mut msg = mem::MaybeUninit::uninit();
-            if GetMessageW(msg.as_mut_ptr(), Some(msg_window), 0, 0) != FALSE {
-                let msg = msg.assume_init();
-
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+            let ret = GetMessageW(msg.as_mut_ptr(), Some(msg_window), 0, 0).0;
+            if ret <= 0 {
+                if ret < 0 {
+                    warn!("GetMessageW returned error, exiting tray loop");
+                }
+                break;
             }
+            let msg = msg.assume_init();
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
 
             // Check to see if we've reached Shutdown Stage 2..
             if state.shutdown_blocking.load(Ordering::Relaxed) {
@@ -203,7 +208,8 @@ struct GoXLRWindowProc {
     global_tx: Sender<EventTriggers>,
     menu: HMENU,
 
-    shutdown_triggered: bool,
+    shutdown_triggered: Cell<bool>,
+    wake_pending: Cell<bool>,
 }
 
 impl GoXLRWindowProc {
@@ -212,7 +218,8 @@ impl GoXLRWindowProc {
             state,
             global_tx: tx,
             menu,
-            shutdown_triggered: false,
+            shutdown_triggered: Cell::new(false),
+            wake_pending: Cell::new(false),
         }
     }
 
@@ -291,13 +298,7 @@ impl GoXLRWindowProc {
 }
 
 impl WindowProc for GoXLRWindowProc {
-    fn window_proc(
-        &mut self,
-        hwnd: HWND,
-        msg: u32,
-        wparam: WPARAM,
-        lparam: LPARAM,
-    ) -> Option<LRESULT> {
+    fn window_proc(&self, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
         use windows::Win32::UI::WindowsAndMessaging::*;
         //debug!("{:?} - {:?} - {:?} - {:?}", hwnd, msg, wparam, lparam);
 
@@ -432,32 +433,49 @@ impl WindowProc for GoXLRWindowProc {
                     let _ = ShutdownBlockReasonCreate(hwnd, w!("Running Shutdown.."));
                 }
 
-                if !self.shutdown_triggered {
+                if !self.shutdown_triggered.get() {
                     if !critical {
                         debug!("Attempting Shutdown..");
-                        let _ = self.global_tx.try_send(EventTriggers::Stop(false));
                     } else {
                         // If we receive an ENDSESSION_CRITICAL we should avoid writing to the
                         // disk at all cost as we are no longer in control of when we exit.
                         debug!("Critical Shutdown Received, safely shutting down..");
-                        let _ = self.global_tx.try_send(EventTriggers::Stop(true));
                     }
-                    self.shutdown_triggered = true;
+                    if self
+                        .global_tx
+                        .try_send(EventTriggers::Stop(critical))
+                        .is_ok()
+                    {
+                        self.shutdown_triggered.set(true);
+                    }
                 } else {
                     debug!("Shutdown Already Triggered, going straight to hell..");
                 }
 
-                // Now wait for the daemon to actually stop..
+                // Wait up to 4 seconds for graceful daemon shutdown so OS shutdown cannot hang.
+                let deadline = Instant::now() + Duration::from_secs(4);
                 loop {
-                    if self.state.shutdown_blocking.load(Ordering::Relaxed) {
+                    if !self.shutdown_triggered.get()
+                        && self
+                            .global_tx
+                            .try_send(EventTriggers::Stop(critical))
+                            .is_ok()
+                    {
+                        self.shutdown_triggered.set(true);
+                    }
+                    if self.state.shutdown_blocking.load(Ordering::Relaxed)
+                        || Instant::now() >= deadline
+                    {
+                        if !self.state.shutdown_blocking.load(Ordering::Relaxed) {
+                            warn!("Timed out waiting for graceful shutdown in WM_QUERYENDSESSION");
+                        }
                         unsafe {
                             let _ = ShutdownBlockReasonDestroy(hwnd);
                         }
                         break;
-                    } else {
-                        debug!("Waiting..");
-                        sleep(Duration::from_millis(100));
                     }
+                    debug!("Waiting..");
+                    sleep(Duration::from_millis(100));
                 }
             }
             WM_ENDSESSION => {
@@ -465,9 +483,10 @@ impl WindowProc for GoXLRWindowProc {
             }
             WM_POWERBROADCAST => {
                 debug!("Received POWER Broadcast from Windows");
-                let param = wparam.0 as *const u32 as u32;
+                let param = wparam.0 as u32;
                 if param == PBT_APMSUSPEND {
                     debug!("Suspend Requested by Windows, Handling..");
+                    self.wake_pending.set(true);
                     let (tx, mut rx) = oneshot::channel();
 
                     // Give a maximum of 1 second for a response..
@@ -489,12 +508,16 @@ impl WindowProc for GoXLRWindowProc {
                         debug!("Task Completed, allowing Windows to Sleep");
                     }
                 }
-                if param == PBT_APMRESUMESUSPEND {
-                    debug!("Wake Signal Received..");
+                // Handle both PBT_APMRESUMEAUTOMATIC (always sent, including Modern Standby)
+                // and PBT_APMRESUMESUSPEND, clearing wake_pending only once Wake is enqueued.
+                if (param == PBT_APMRESUMEAUTOMATIC || param == PBT_APMRESUMESUSPEND)
+                    && self.wake_pending.get()
+                {
+                    debug!("Wake Signal Received ({})..", param);
                     let (tx, _rx) = oneshot::channel();
-
-                    // We're awake again, we don't need to care about the response here.
-                    let _ = self.global_tx.try_send(EventTriggers::Wake(tx));
+                    if self.global_tx.try_send(EventTriggers::Wake(tx)).is_ok() {
+                        self.wake_pending.set(false);
+                    }
                 }
             }
             WM_WTSSESSION_CHANGE => {
@@ -564,14 +587,17 @@ unsafe extern "system" fn raw_window_proc(
     }
 
     let window_pointer =
-        unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Box<dyn WindowProc> };
+        unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const Box<dyn WindowProc> };
     let result = {
         if window_pointer.is_null() {
             None
         } else {
+            // Use shared &dyn WindowProc (interior mutability via Cell) so re-entrant Win32
+            // messages during modal TrackPopupMenu never create aliased &mut references (UB).
             let reference = unsafe { Rc::from_raw(window_pointer) };
-            mem::forget(reference.clone());
-            unsafe { (*window_pointer).window_proc(hwnd, msg, wparam, lparam) }
+            let proc_ref = reference.clone();
+            mem::forget(reference);
+            proc_ref.window_proc(hwnd, msg, wparam, lparam)
         }
     };
 
@@ -586,11 +612,5 @@ unsafe extern "system" fn raw_window_proc(
 
 // This is our trait, so we can build a struct and call into it..
 trait WindowProc {
-    fn window_proc(
-        &mut self,
-        hwnd: HWND,
-        msg: u32,
-        wparam: WPARAM,
-        lparam: LPARAM,
-    ) -> Option<LRESULT>;
+    fn window_proc(&self, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT>;
 }

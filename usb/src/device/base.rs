@@ -45,12 +45,23 @@ pub trait ExecutableGoXLR {
     fn get_descriptor(&self) -> Result<UsbData>;
 }
 
+fn require_len(result: &[u8], min_len: usize, operation: &str) -> Result<()> {
+    if result.len() < min_len {
+        bail!(
+            "Short USB response for {operation}: expected at least {min_len} bytes, got {}",
+            result.len()
+        );
+    }
+    Ok(())
+}
+
 // These are commands that can be executed, but perform_request must be implemented..
 pub trait GoXLRCommands: ExecutableGoXLR {
     fn supports_dcp_category(&mut self, category: DCPCategory) -> Result<bool> {
         let mut out = [0; 2];
         LittleEndian::write_u16(&mut out, category.id());
         let result = self.request_data(Command::SystemInfo(SupportsDCPCategory), &out)?;
+        require_len(&result, 2, "supports_dcp_category")?;
         Ok(LittleEndian::read_u16(&result) == 1)
     }
 
@@ -100,6 +111,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::GetHardwareInfo(HardwareInfoCommand::SerialNumber),
             &[],
         )?;
+        require_len(&result, 24, "get_serial_number")?;
 
         let serial_slice = &result[..24];
         let serial_len = serial_slice
@@ -224,6 +236,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
 
     fn get_microphone_level(&mut self) -> Result<u16> {
         let result = self.request_data(Command::GetMicrophoneLevel, &[])?;
+        require_len(&result, 2, "get_microphone_level")?;
         Ok(LittleEndian::read_u16(&result))
     }
 
@@ -253,6 +266,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
 
     fn get_button_states(&mut self) -> Result<CurrentButtonStates> {
         let result = self.request_data(Command::GetButtonStates, &[])?;
+        require_len(&result, 12, "get_button_states")?;
         let mut pressed = EnumSet::empty();
         let mut mixers = [0; 4];
         let mut encoders = [0; 4];
@@ -312,6 +326,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateCommand(FirmwareCommand::START),
             &[],
         )?;
+        require_len(&result, 4, "begin_firmware_upload")?;
         let code = LittleEndian::read_u32(&result[0..4]);
         if code != 0 {
             bail!("Invalid Response Received!");
@@ -375,6 +390,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateAction(FirmwareAction::VALIDATE),
             &packet,
         )?;
+        require_len(&result, 8, "validate_firmware_packet")?;
 
         // Grab the Hash and Count from the result..
         let hash = LittleEndian::read_u32(&result[0..4]);
@@ -388,6 +404,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateCommand(FirmwareCommand::VERIFY),
             &[],
         )?;
+        require_len(&result, 4, "verify_firmware_status")?;
 
         let output = LittleEndian::read_u32(&result);
         if output != 0 {
@@ -460,6 +477,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateCommand(FirmwareCommand::FINALISE),
             &[],
         )?;
+        require_len(&result, 4, "finalise_firmware_upload")?;
 
         let output = LittleEndian::read_u32(&result);
         if output != 0 {
@@ -523,6 +541,7 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateCommand(FirmwareCommand::ABORT),
             &[],
         )?;
+        require_len(&result, 4, "abort_firmware_update")?;
         let value = LittleEndian::read_u32(&result);
         Ok(value)
     }
@@ -532,12 +551,52 @@ pub trait GoXLRCommands: ExecutableGoXLR {
             Command::ExecuteFirmwareUpdateCommand(FirmwareCommand::REBOOT),
             &[],
         )?;
+        require_len(&result, 4, "reboot_after_firmware_upload")?;
 
         let output = LittleEndian::read_u32(&result);
         if output != 0 {
             bail!("Unexpected Result from Reboot: {}", output);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct ShortReplyDevice(Vec<u8>);
+
+    impl ExecutableGoXLR for ShortReplyDevice {
+        fn perform_request(
+            &mut self,
+            _command: Command,
+            _body: &[u8],
+            _retry: bool,
+        ) -> Result<Vec<u8>> {
+            Ok(self.0.clone())
+        }
+
+        fn get_descriptor(&self) -> Result<UsbData> {
+            bail!("unused in test")
+        }
+    }
+
+    impl GoXLRCommands for ShortReplyDevice {}
+
+    #[test]
+    fn short_usb_responses_return_err_instead_of_panicking() {
+        let mut dev = ShortReplyDevice(vec![0u8; 1]);
+        assert!(dev.get_button_states().is_err());
+        assert!(dev.get_serial_number().is_err());
+        assert!(dev.get_microphone_level().is_err());
+        assert!(dev.supports_dcp_category(DCPCategory::Peaks).is_err());
+        assert!(dev.begin_firmware_upload().is_err());
+        assert!(dev.validate_firmware_packet(0, 0, 0).is_err());
+        assert!(dev.verify_firmware_status().is_err());
+        assert!(dev.finalise_firmware_upload().is_err());
+        assert!(dev.abort_firmware_update().is_err());
+        assert!(dev.reboot_after_firmware_upload().is_err());
     }
 }
 
