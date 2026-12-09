@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T19:28:15Z",
+  "generated_at": "2026-12-09T23:46:06Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
-    "head_sha": "49ab4e434f1d88c1b6005926a5734070cf8a709b",
-    "head_date": "2026-09-18T16:44:02Z",
-    "head_message": "Merge pull request #269 from RytisLT/fix-loop-gap",
+    "head_sha": "86241e4b521f73d4822db74d33f02dad25970d3f",
+    "head_date": "2026-12-08T22:26:32Z",
+    "head_message": "Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states",
     "latest_release": {
       "tag": "v1.2.4",
       "name": "1.2.4 - Small Fixes",
@@ -29,15 +29,6 @@
         "updated_at": "2026-11-14T07:36:07Z",
         "comments": 0,
         "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/273"
-      },
-      {
-        "number": 270,
-        "title": "Effect encoder positions don't immediately update in the UI when a preset is loaded",
-        "author": "AnthonyFuller",
-        "created_at": "2026-10-26T13:53:46Z",
-        "updated_at": "2026-10-26T13:58:50Z",
-        "comments": 0,
-        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/270"
       },
       {
         "number": 265,
@@ -130,23 +121,13 @@
         "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/issues/221"
       }
     ],
-    "open_prs": [
-      {
-        "number": 271,
-        "title": "Fix UI state not updating when encoder values are set or a fader button is held",
-        "author": "AnthonyFuller",
-        "created_at": "2026-10-26T13:57:54Z",
-        "updated_at": "2026-10-26T13:57:54Z",
-        "comments": 0,
-        "url": "https://github.com/GoXLR-on-Linux/goxlr-utility/pull/271"
-      }
-    ],
+    "open_prs": [],
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 2,
-      "behind_by": 0,
-      "pushed_at": "2026-12-08T19:11:50Z"
+      "ahead_by": 10,
+      "behind_by": 3,
+      "pushed_at": "2026-12-08T22:31:35Z"
     }
   },
   "active_forks": [
@@ -156,7 +137,7 @@
       "branch": "local-changes",
       "pushed_at": "2026-12-05T22:45:12Z",
       "ahead_by": 38,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "0aebbc8",
@@ -194,7 +175,7 @@
       "branch": "main",
       "pushed_at": "2026-11-29T00:37:01Z",
       "ahead_by": 4,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "7c02001",
@@ -227,7 +208,7 @@
       "branch": "macos-virtual-audio",
       "pushed_at": "2026-11-22T16:32:48Z",
       "ahead_by": 53,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "baefb04",
@@ -265,7 +246,7 @@
       "branch": "codex/native-mic-eq",
       "pushed_at": "2026-11-21T00:54:53Z",
       "ahead_by": 36,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "a1e1b8a",
@@ -305,7 +286,7 @@
       "branch": "feature/fader-paging",
       "pushed_at": "2026-11-20T19:41:26Z",
       "ahead_by": 16,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "398f13d",
@@ -344,7 +325,7 @@
       "branch": "fix/macos-coreaudio-device-detection",
       "pushed_at": "2026-11-19T21:33:12Z",
       "ahead_by": 1,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "6d7f1eb",
@@ -362,7 +343,7 @@
       "branch": "dependabot/cargo/zip-2.3.0",
       "pushed_at": "2026-11-04T04:00:29Z",
       "ahead_by": 7,
-      "behind_by": 127,
+      "behind_by": 130,
       "recent_commits": [
         {
           "sha": "6747ee2",
@@ -401,7 +382,7 @@
       "branch": "main",
       "pushed_at": "2026-11-04T03:46:19Z",
       "ahead_by": 15,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "09613b9",
@@ -434,35 +415,12 @@
       ]
     },
     {
-      "repo": "AnthonyFuller/goxlr-utility",
-      "url": "https://github.com/AnthonyFuller/goxlr-utility",
-      "branch": "fix/stale-encoder-states",
-      "pushed_at": "2026-10-26T13:55:34Z",
-      "ahead_by": 2,
-      "behind_by": 0,
-      "recent_commits": [
-        {
-          "sha": "2945b3c",
-          "date": "2026-10-26T13:47:47Z",
-          "message": "Always update encoder states when setting an encoder value"
-        },
-        {
-          "sha": "c093f2c",
-          "date": "2026-10-26T13:54:46Z",
-          "message": "Fix UI state not updating when a fader button is held"
-        }
-      ],
-      "ahead_branches": [
-        "fix/stale-encoder-states(+2)"
-      ]
-    },
-    {
       "repo": "DennisBauer97/goxlr-utility-renew",
       "url": "https://github.com/DennisBauer97/goxlr-utility-renew",
       "branch": "main",
       "pushed_at": "2026-10-22T17:04:04Z",
       "ahead_by": 4,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "bbcc624",
@@ -496,7 +454,7 @@
       "branch": "main",
       "pushed_at": "2026-10-22T04:07:32Z",
       "ahead_by": 102,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "d865e40",
@@ -535,7 +493,7 @@
       "branch": "main",
       "pushed_at": "2026-10-17T21:00:31Z",
       "ahead_by": 56,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "1432466",
@@ -584,7 +542,7 @@
       "branch": "macos_26_fix",
       "pushed_at": "2026-10-03T08:14:44Z",
       "ahead_by": 4,
-      "behind_by": 32,
+      "behind_by": 35,
       "recent_commits": [
         {
           "sha": "99c3aee",
@@ -618,7 +576,7 @@
       "branch": "feat/lighting-off-on-sleep-shutdown",
       "pushed_at": "2026-09-30T12:00:06Z",
       "ahead_by": 2,
-      "behind_by": 0,
+      "behind_by": 3,
       "recent_commits": [
         {
           "sha": "1ebcde3",
@@ -641,7 +599,7 @@
       "branch": "feature/winget-release-pipeline",
       "pushed_at": "2026-09-18T18:49:11Z",
       "ahead_by": 1,
-      "behind_by": 629,
+      "behind_by": 632,
       "recent_commits": [
         {
           "sha": "cc684b8",
@@ -660,7 +618,7 @@
       "branch": "codex/utility-plus-v3-hardware-preview",
       "pushed_at": "2026-09-03T01:44:55Z",
       "ahead_by": 4,
-      "behind_by": 3,
+      "behind_by": 6,
       "recent_commits": [
         {
           "sha": "38511ea",
@@ -695,7 +653,7 @@
       "branch": "fix/macos-tray-menu-item-panic",
       "pushed_at": "2026-07-27T23:24:33Z",
       "ahead_by": 3,
-      "behind_by": 14,
+      "behind_by": 17,
       "recent_commits": [
         {
           "sha": "7dac600",
@@ -723,7 +681,7 @@
       "branch": "main",
       "pushed_at": "2026-07-24T17:13:39Z",
       "ahead_by": 21,
-      "behind_by": 3,
+      "behind_by": 6,
       "recent_commits": [
         {
           "sha": "d2a25c2",
@@ -762,7 +720,7 @@
       "branch": "fix-windows-status",
       "pushed_at": "2026-07-08T03:37:30Z",
       "ahead_by": 1,
-      "behind_by": 3,
+      "behind_by": 6,
       "recent_commits": [
         {
           "sha": "de7b504",
@@ -780,7 +738,7 @@
       "branch": "main",
       "pushed_at": "2026-06-12T01:36:57Z",
       "ahead_by": 3,
-      "behind_by": 3,
+      "behind_by": 6,
       "recent_commits": [
         {
           "sha": "1b938bb",
@@ -808,7 +766,7 @@
       "branch": "claude/develop-high-fidelity-music",
       "pushed_at": "2026-04-18T22:43:26Z",
       "ahead_by": 6,
-      "behind_by": 768,
+      "behind_by": 771,
       "recent_commits": [
         {
           "sha": "d45e658",
@@ -849,7 +807,7 @@
       "branch": "main",
       "pushed_at": "2026-04-06T05:20:31Z",
       "ahead_by": 8,
-      "behind_by": 10,
+      "behind_by": 13,
       "recent_commits": [
         {
           "sha": "b700915",
@@ -1053,8 +1011,13 @@
       "stars": 1,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-07T22:09:34Z",
+      "pushed_at": "2026-12-09T01:23:23Z",
       "recent_commits": [
+        {
+          "sha": "bd14be0",
+          "date": "2026-12-09T01:23:12Z",
+          "message": "Prevent USB discovery from invalidating active GoXLR handles"
+        },
         {
           "sha": "76b73dd",
           "date": "2026-12-07T18:21:58Z",
@@ -1064,11 +1027,6 @@
           "sha": "08b4367",
           "date": "2026-10-13T10:52:11Z",
           "message": "Delete AI_POLICY.md"
-        },
-        {
-          "sha": "3289215",
-          "date": "2026-10-13T00:05:34Z",
-          "message": "Introduce SlopXLR identity and complete English project guides"
         }
       ]
     },
@@ -1534,6 +1492,38 @@
   ],
   "discovered_repos": [
     {
+      "repo": "LeeBread/POV-XLR",
+      "url": "https://github.com/LeeBread/POV-XLR",
+      "stars": 0,
+      "language": "C#",
+      "pushed_at": "2026-12-09T22:31:00Z",
+      "description": "GoXLR control app replacement"
+    },
+    {
+      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
+      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
+      "stars": 8,
+      "language": null,
+      "pushed_at": "2026-12-09T14:38:14Z",
+      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
+    },
+    {
+      "repo": "ferenyl/goxlrutil_api",
+      "url": "https://github.com/ferenyl/goxlrutil_api",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-09T05:58:31Z",
+      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
+    },
+    {
+      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
+      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-09T05:33:55Z",
+      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
+    },
+    {
       "repo": "NerdyTeK/NerdyTeK-Apps",
       "url": "https://github.com/NerdyTeK/NerdyTeK-Apps",
       "stars": 1,
@@ -1548,14 +1538,6 @@
       "language": "PowerShell",
       "pushed_at": "2026-12-07T14:51:31Z",
       "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
-    },
-    {
-      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
-      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-06T20:22:46Z",
-      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
     },
     {
       "repo": "Daaboulex/goxlr-hm-nix",
@@ -1590,14 +1572,6 @@
       "description": "Standalone Linux desktop app for the TC-Helicon GoXLR and GoXLR Mini, written in Rust (built on GoXLR Utility)"
     },
     {
-      "repo": "ferenyl/goxlrutil_api",
-      "url": "https://github.com/ferenyl/goxlrutil_api",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-02T04:09:28Z",
-      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
-    },
-    {
       "repo": "aaronr7734/goxlr-devices-macos",
       "url": "https://github.com/aaronr7734/goxlr-devices-macos",
       "stars": 0,
@@ -1612,30 +1586,6 @@
       "language": "Python",
       "pushed_at": "2026-11-25T23:29:40Z",
       "description": "Use a HyperX Cloud Alpha 2 Wireless wheel and playback mute to control GoXLR headphones on Linux."
-    },
-    {
-      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
-      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
-      "stars": 8,
-      "language": null,
-      "pushed_at": "2026-11-23T17:41:00Z",
-      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
-    },
-    {
-      "repo": "rselbo/goxlr_pulse",
-      "url": "https://github.com/rselbo/goxlr_pulse",
-      "stars": 0,
-      "language": "C++",
-      "pushed_at": "2026-11-20T16:49:49Z",
-      "description": "goxlr-pulse is a small daemon that mirrors GoXLR fader state to PulseAudio sink inputs."
-    },
-    {
-      "repo": "MineMax6543/ha-goxlr-control-plus",
-      "url": "https://github.com/MineMax6543/ha-goxlr-control-plus",
-      "stars": 2,
-      "language": "Python",
-      "pushed_at": "2026-11-16T20:03:20Z",
-      "description": "Resilient Home Assistant Custom integration to control a GoXLR via the GoXLR Utility"
     }
   ],
   "feeds": {
