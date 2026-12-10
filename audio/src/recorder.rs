@@ -325,7 +325,7 @@ impl BufferedRecorder {
                     }
                 }
             }
-            if state.stop.load(Ordering::Relaxed) {
+            if state.stop.load(Ordering::Relaxed) || self.stop.load(Ordering::Relaxed) {
                 break;
             }
         }
@@ -493,7 +493,12 @@ impl Drop for BufferedRecorder {
 
 #[cfg(test)]
 mod tests {
-    use super::to_i24;
+    use super::{BufferedRecorder, RecorderState, to_i24};
+    use crate::AtomicF64;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::thread;
+    use std::time::{Duration, Instant};
 
     #[test]
     fn to_i24_clamps_peaks_within_signed_24bit_bounds() {
@@ -504,5 +509,39 @@ mod tests {
         assert_eq!(to_i24(-2.0), -8_388_607);
         assert_eq!(to_i24(f32::NAN), 0);
         assert_eq!(to_i24(f32::INFINITY), 0);
+    }
+
+    #[test]
+    fn recorder_stop_unblocks_active_record_thread_on_disconnect() {
+        let recorder = Arc::new(BufferedRecorder::new(vec![], 0).expect("recorder"));
+        recorder.is_ready.store(true, Ordering::Relaxed);
+        let wav_path = std::env::temp_dir().join(format!(
+            "goxlr-recorder-disconnect-test-{}.wav",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&wav_path);
+
+        let rec_clone = recorder.clone();
+        let path_clone = wav_path.clone();
+        let state = RecorderState {
+            stop: Arc::new(AtomicBool::new(false)),
+            gain: Arc::new(AtomicF64::new(1.0)),
+        };
+
+        let started = Instant::now();
+        let handle = thread::spawn(move || rec_clone.record(&path_clone, state));
+
+        // Simulate KVM/USB disconnect stopping the BufferedRecorder without releasing the button.
+        thread::sleep(Duration::from_millis(20));
+        recorder.stop();
+
+        let result = handle.join().expect("record thread should not panic");
+        assert!(result.is_ok(), "record returned error: {result:?}");
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "record loop failed to exit promptly when BufferedRecorder stopped"
+        );
+        // No audio was fed, so the temporary WAV is cleanly finalized and removed.
+        assert!(!wav_path.exists());
     }
 }

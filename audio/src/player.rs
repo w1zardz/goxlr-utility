@@ -321,6 +321,18 @@ impl Player {
                                 samples_scratch.extend_from_slice(decoded_samples);
                             }
 
+                            let mut input_samples_count = decoded_samples.len() as u64;
+                            if let Some(stop_sample) = stop_sample {
+                                input_samples_count = trim_block_for_stop_sample(
+                                    &mut samples_scratch,
+                                    samples_processed,
+                                    input_samples_count,
+                                    stop_sample,
+                                    mono_playback,
+                                    channels,
+                                );
+                            }
+
                             // Apply any gain to the samples..
                             if let Some(gain) = self.gain {
                                 for sample in samples_scratch.iter_mut() {
@@ -328,6 +340,7 @@ impl Player {
                                 }
                             }
 
+                            let mut fade_finished = false;
                             if self.stopping.load(Ordering::Relaxed) {
                                 if self.force_stop.load(Ordering::Relaxed) {
                                     // Don't care about the buffer, just end it.
@@ -336,15 +349,12 @@ impl Player {
                                 }
 
                                 if let Some(fade_amount) = fade_amount {
-                                    for sample in samples_scratch.iter_mut() {
-                                        *sample *= self.volume;
-
-                                        // Has the fade amount dropped below 0?
-                                        self.volume -= fade_amount;
-                                        if self.volume < 0.0 {
-                                            break 'main Ok(());
-                                        }
-                                    }
+                                    fade_finished = apply_fade_out_block(
+                                        &mut samples_scratch,
+                                        &mut self.volume,
+                                        fade_amount,
+                                        if mono_playback { 2 } else { channels },
+                                    );
                                 } else {
                                     // No fade duration, clear out sample buffer and end.
                                     debug!("Stop Requested, No Fade Out set, Stopping Playback.");
@@ -353,8 +363,14 @@ impl Player {
                             }
 
                             // Flush the samples to the Audio Stream without panicking on closed output.
-                            if let Some(audio_output) = &mut audio_output {
+                            if !samples_scratch.is_empty()
+                                && let Some(audio_output) = &mut audio_output
+                            {
                                 audio_output.write(&samples_scratch)?;
+                            }
+
+                            if fade_finished {
+                                break 'main Ok(());
                             }
 
                             samples_processed += input_samples_count;
@@ -545,14 +561,102 @@ pub struct PlayerState {
     pub calculated_gain: Arc<AtomicF64>,
 }
 
+/// Truncates `samples_scratch` before `audio_output.write` so playback stops on the exact
+/// `stop_sample` boundary instead of overshooting by up to one full decoded packet.
+fn trim_block_for_stop_sample(
+    samples_scratch: &mut Vec<f32>,
+    samples_processed: u64,
+    input_samples_count: u64,
+    stop_sample: u64,
+    mono_playback: bool,
+    channels: usize,
+) -> u64 {
+    if samples_processed + input_samples_count <= stop_sample {
+        return input_samples_count;
+    }
+
+    let remaining = stop_sample.saturating_sub(samples_processed) as usize;
+    let aligned_input = if channels > 1 {
+        remaining - (remaining % channels)
+    } else {
+        remaining
+    };
+    let out_len = if mono_playback {
+        aligned_input.saturating_mul(2)
+    } else {
+        aligned_input
+    };
+    samples_scratch.truncate(out_len.min(samples_scratch.len()));
+    aligned_input as u64
+}
+
+/// Applies linear fade-out to `samples_scratch` and truncates cleanly at the frame where
+/// `volume` reaches 0.0 so the computed tail is written before stopping. Returns `true` when
+/// fade-out completed within this block.
+fn apply_fade_out_block(
+    samples_scratch: &mut Vec<f32>,
+    volume: &mut f32,
+    fade_amount: f32,
+    output_channels: usize,
+) -> bool {
+    let ch = output_channels.max(1);
+    for (idx, sample) in samples_scratch.iter_mut().enumerate() {
+        *sample *= volume.max(0.0);
+        *volume -= fade_amount;
+        if *volume <= 0.0 {
+            let mut end = idx + 1;
+            let rem = end % ch;
+            if rem != 0 {
+                let pad = ch - rem;
+                for extra in samples_scratch.iter_mut().skip(end).take(pad) {
+                    *extra = 0.0;
+                }
+                end = (end + pad).min(samples_scratch.len());
+            }
+            samples_scratch.truncate(end);
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Player;
+    use super::{Player, apply_fade_out_block, trim_block_for_stop_sample};
     use std::path::PathBuf;
 
     #[test]
     fn new_returns_err_instead_of_panicking_for_missing_file() {
         let missing = PathBuf::from("nonexistent_goxlr_sample_file_12345.wav");
         assert!(Player::new(&missing, None, None, None, None, None).is_err());
+    }
+
+    #[test]
+    fn trim_block_truncates_mono_and_stereo_at_exact_stop_sample() {
+        // Stereo: 4 frames (8 samples), stop at sample 4 (2 frames).
+        let mut stereo = vec![1.0_f32; 8];
+        let used = trim_block_for_stop_sample(&mut stereo, 0, 8, 4, false, 2);
+        assert_eq!(used, 4);
+        assert_eq!(stereo.len(), 4);
+
+        // Mono expanded to stereo: 4 native samples -> 8 output samples, stop at native sample 3.
+        let mut mono_expanded = vec![0.5_f32; 8];
+        let used_mono = trim_block_for_stop_sample(&mut mono_expanded, 10, 4, 13, true, 1);
+        assert_eq!(used_mono, 3);
+        assert_eq!(mono_expanded.len(), 6);
+    }
+
+    #[test]
+    fn apply_fade_out_preserves_computed_tail_aligned_to_frame() {
+        let mut block = vec![1.0_f32; 8];
+        let mut volume = 0.5_f32;
+        let finished = apply_fade_out_block(&mut block, &mut volume, 0.2_f32, 2);
+        assert!(finished);
+        // Volume hits <=0 at idx 2 (0.5 -> 0.3 -> 0.1 -> -0.1); aligned to stereo frame -> 4 samples, 4th zeroed.
+        assert_eq!(block.len(), 4);
+        assert!((block[0] - 0.5).abs() < 1e-5);
+        assert!((block[1] - 0.3).abs() < 1e-5);
+        assert!((block[2] - 0.1).abs() < 1e-5);
+        assert_eq!(block[3], 0.0);
     }
 }

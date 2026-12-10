@@ -669,6 +669,47 @@ impl Drop for AudioHandler {
         if let Some(buffered_recorder) = &self.buffered_input {
             buffered_recorder.stop();
         }
+
+        let mut handles: Vec<JoinHandle<()>> = Vec::new();
+        for (_, bank_streams) in self.active_streams.iter_mut() {
+            for (_, slot) in bank_streams.iter_mut() {
+                if let Some(mut manager) = slot.take() {
+                    if let Some(mut rec) = manager.recording.take() {
+                        rec.state.stop.store(true, Ordering::Relaxed);
+                        if let Some(handle) = rec.handle.take() {
+                            handles.push(handle);
+                        }
+                    }
+                    if let Some(mut pb) = manager.playback.take() {
+                        pb.state.force_stop.store(true, Ordering::Relaxed);
+                        pb.state.stopping.store(true, Ordering::Relaxed);
+                        if let Some(handle) = pb.handle.take() {
+                            handles.push(handle);
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(mut task) = self.process_task.take()
+            && let Some(handle) = task.player.handle.take()
+        {
+            task.player.state.force_stop.store(true, Ordering::Relaxed);
+            task.player.state.stopping.store(true, Ordering::Relaxed);
+            handles.push(handle);
+        }
+
+        // Join stopped audio worker threads off the primary async worker so WAV finalize completes
+        // cleanly on KVM disconnect without stalling UI/IPC status updates.
+        if !handles.is_empty() {
+            let _ = thread::Builder::new()
+                .name("goxlr-audio-cleanup".to_string())
+                .spawn(move || {
+                    for handle in handles {
+                        let _ = handle.join();
+                    }
+                });
+        }
     }
 }
 

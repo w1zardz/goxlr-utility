@@ -37,12 +37,19 @@ const IGNORE_DEVICE_DURATION: Duration = Duration::from_secs(10);
 const APP_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 
 type DeviceKey = (u8, u8, Option<String>);
-type AttachResult = (
-    DeviceKey,
-    u64,
-    Instant,
-    Result<(Box<dyn FullGoXLRDevice>, HardwareStatus)>,
-);
+type AttachResult = (DeviceKey, u64, Instant, Result<Box<Device>>);
+
+/// Moves `sleep`'s deadline earlier if `target` is sooner than the currently scheduled wake-up,
+/// without ever pushing an already-pending timer further into the future (prevents rapid fader
+/// input from starving button hold-time detection).
+fn shorten_sleep_deadline(
+    sleep: std::pin::Pin<&mut tokio::time::Sleep>,
+    target: tokio::time::Instant,
+) {
+    if target < sleep.deadline() {
+        sleep.reset(target);
+    }
+}
 
 /// Encodes `(serial, generation)` into the unique identifier passed to USB event threads so a
 /// delayed disconnect or input event from a previous KVM/USB handle can never evict a live one.
@@ -288,51 +295,38 @@ pub async fn spawn_usb_handler(
                     continue;
                 }
                 match attach_result {
-                    Ok((handled_device, hardware)) => {
-                        let serial_number = hardware.serial_number.clone();
-                        match Device::new(handled_device, hardware, &settings, global_tx.clone()).await {
-                            Ok(mut device) => {
-                                settings
-                                    .set_device_profile_name(&serial_number, device.profile().name())
-                                    .await;
-                                settings
-                                    .set_device_mic_profile_name(&serial_number, device.mic_profile().name())
-                                    .await;
-                                settings.save().await;
+                    Ok(mut device) => {
+                        let serial_number = device.serial().to_owned();
+                        settings
+                            .set_device_profile_name(&serial_number, device.profile().name())
+                            .await;
+                        settings
+                            .set_device_mic_profile_name(&serial_number, device.mic_profile().name())
+                            .await;
+                        settings.save().await;
 
-                                if early_input.remove(&(serial_number.clone(), Some(generation)))
-                                    || early_input.remove(&(serial_number.clone(), None))
-                                {
-                                    let _ = device.monitor_inputs().await;
-                                }
-                                info!(
-                                    "[{}] Device attached (gen {}) in {:?}",
-                                    serial_number,
-                                    generation,
-                                    started.elapsed()
-                                );
-                                device_generations.insert(serial_number.clone(), generation);
-                                devices.insert(serial_number, device);
-                                ignore_list.remove(&key);
-                                change_found = true;
+                        if early_input.remove(&(serial_number.clone(), Some(generation)))
+                            || early_input.remove(&(serial_number.clone(), None))
+                        {
+                            let _ = device.monitor_inputs().await;
+                        }
+                        info!(
+                            "[{}] Device attached (gen {}) in {:?}",
+                            serial_number,
+                            generation,
+                            started.elapsed()
+                        );
+                        device_generations.insert(serial_number.clone(), generation);
+                        devices.insert(serial_number, *device);
+                        ignore_list.remove(&key);
+                        change_found = true;
 
-                                // Thesycon only reports driver version once a device is connected.
-                                if driver_interface.version.is_none() {
-                                    let (_, version) = get_version();
-                                    if let Some(version) = version {
-                                        debug!("Driver Version found, updating.. {}", version);
-                                        driver_interface.version = Some(version);
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                early_input.clear();
-                                let failures = ignore_list.get(&key).map_or(0, |(_, f)| *f).saturating_add(1);
-                                error!(
-                                    "Couldn't initialize GoXLR on bus {} address {} (attempt {}): {}",
-                                    bus_number, address, failures, e
-                                );
-                                ignore_list.insert(key, (Instant::now() + retry_delay(failures), failures));
+                        // Thesycon only reports driver version once a device is connected.
+                        if driver_interface.version.is_none() {
+                            let (_, version) = get_version();
+                            if let Some(version) = version {
+                                debug!("Driver Version found, updating.. {}", version);
+                                driver_interface.version = Some(version);
                             }
                         }
                     }
@@ -340,7 +334,7 @@ pub async fn spawn_usb_handler(
                         early_input.clear();
                         let failures = ignore_list.get(&key).map_or(0, |(_, f)| *f).saturating_add(1);
                         error!(
-                            "Couldn't load potential GoXLR on bus {} address {} (attempt {}): {}",
+                            "Couldn't load/initialize GoXLR on bus {} address {} (attempt {}): {}",
                             bus_number, address, failures, e
                         );
                         ignore_list.insert(key, (Instant::now() + retry_delay(failures), failures));
@@ -360,6 +354,8 @@ pub async fn spawn_usb_handler(
                     let tx = attach_tx.clone();
                     let d_tx = disconnect_sender.clone();
                     let e_tx = event_sender.clone();
+                    let attach_settings = settings.clone();
+                    let attach_global_tx = global_tx.clone();
                     next_generation = next_generation.wrapping_add(1);
                     if next_generation == 0 {
                         next_generation = 1;
@@ -369,15 +365,36 @@ pub async fn spawn_usb_handler(
                     attaching_generation = Some(generation);
                     pending_disconnect_generation = None;
 
-                    tokio::task::spawn_blocking(move || {
-                        let result = open_and_identify_device(
-                            device,
-                            existing_serials,
-                            generation,
-                            d_tx,
-                            e_tx,
-                        );
-                        let _ = tx.blocking_send((key, generation, started, result));
+                    // Run both USB open/handshake and Device::new (profile load/backup/apply) off
+                    // the primary worker loop so GetStatus stays responsive during KVM attach.
+                    tokio::spawn(async move {
+                        let opened = tokio::task::spawn_blocking(move || {
+                            open_and_identify_device(
+                                device,
+                                existing_serials,
+                                generation,
+                                d_tx,
+                                e_tx,
+                            )
+                        })
+                        .await
+                        .map_err(|e| anyhow!("Device open task panicked: {e}"))
+                        .and_then(|res| res);
+
+                        let result = match opened {
+                            Ok((handled_device, hardware)) => {
+                                Device::new(
+                                    handled_device,
+                                    hardware,
+                                    attach_settings,
+                                    attach_global_tx,
+                                )
+                                .await
+                                .map(Box::new)
+                            }
+                            Err(e) => Err(e),
+                        };
+                        let _ = tx.send((key, generation, started, result)).await;
                     });
                 }
                 detection_sleep.as_mut().reset(tokio::time::Instant::now() + detection_duration);
@@ -472,7 +489,10 @@ pub async fn spawn_usb_handler(
                     }
 
                     if device.needs_fast_update() {
-                        update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
+                        shorten_sleep_deadline(
+                            update_sleep.as_mut(),
+                            tokio::time::Instant::now() + fast_update_duration,
+                        );
                     }
                 } else if attaching_generation.is_some() {
                     debug!("Input from {} while device is attaching; deferring until ready", serial);
@@ -677,7 +697,10 @@ pub async fn spawn_usb_handler(
                             let _ = sender.send(result);
                             change_found = true;
                             if device.needs_fast_update() {
-                                update_sleep.as_mut().reset(tokio::time::Instant::now() + fast_update_duration);
+                                shorten_sleep_deadline(
+                                    update_sleep.as_mut(),
+                                    tokio::time::Instant::now() + fast_update_duration,
+                                );
                             }
                         } else {
                             let _ = sender.send(Err(anyhow!("Device {} is not connected", serial)));
@@ -846,7 +869,7 @@ pub async fn spawn_usb_handler(
 // Dis getting big..
 #[allow(clippy::too_many_arguments)]
 async fn get_daemon_status(
-    devices: &HashMap<String, Device<'_>>,
+    devices: &HashMap<String, Device>,
     settings: &SettingsHandle,
     http_settings: &HttpSettings,
     driver_details: &DriverDetails,
@@ -895,7 +918,7 @@ async fn get_daemon_status(
     for (serial, device) in devices {
         status
             .mixers
-            .insert(serial.to_owned(), device.status().await.clone());
+            .insert(serial.to_owned(), device.status().await);
     }
 
     status
@@ -1197,7 +1220,10 @@ async fn check_firmware_versions(x: FwSender, source: FirmwareSource) {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_device_instance, encode_device_instance, is_stale_generation};
+    use super::{
+        decode_device_instance, encode_device_instance, is_stale_generation, shorten_sleep_deadline,
+    };
+    use std::time::Duration;
 
     #[test]
     fn device_instance_generation_round_trip_and_stale_guard() {
@@ -1218,5 +1244,22 @@ mod tests {
         assert!(!is_stale_generation(Some(7), None));
         // Device already removed: delayed disconnect for gen 6 is stale.
         assert!(is_stale_generation(None, Some(6)));
+    }
+
+    #[tokio::test]
+    async fn shorten_sleep_deadline_pulls_earlier_but_never_pushes_later() {
+        let base = tokio::time::Instant::now();
+        let sleep = tokio::time::sleep_until(base + Duration::from_millis(250));
+        tokio::pin!(sleep);
+
+        // Pulling idle (250ms) earlier to 50ms succeeds.
+        let earlier = base + Duration::from_millis(50);
+        shorten_sleep_deadline(sleep.as_mut(), earlier);
+        assert_eq!(sleep.deadline(), earlier);
+
+        // Subsequent event trying to reset to 80ms must NOT push the 50ms deadline back.
+        let later = base + Duration::from_millis(80);
+        shorten_sleep_deadline(sleep.as_mut(), later);
+        assert_eq!(sleep.deadline(), earlier);
     }
 }
