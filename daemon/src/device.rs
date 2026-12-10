@@ -44,7 +44,7 @@ use crate::profile::{
 };
 use crate::snapshots::{SnapshotKind, create_profile_snapshot};
 
-pub struct Device<'a> {
+pub struct Device {
     goxlr: Box<dyn FullGoXLRDevice>,
     hardware: HardwareStatus,
     last_buttons: EnumSet<Buttons>,
@@ -57,7 +57,7 @@ pub struct Device<'a> {
     audio_handler: Option<AudioHandler>,
     hold_time: Duration,
     vc_mute_also_mute_cm: bool,
-    settings: &'a SettingsHandle,
+    settings: SettingsHandle,
     global_events: Sender<EventTriggers>,
 
     last_sample_error: Option<String>,
@@ -86,13 +86,13 @@ pub(crate) struct CurrentState {
     pub(crate) volumes: EnumMap<ChannelName, u8>,
 }
 
-impl<'a> Device<'a> {
+impl Device {
     pub async fn new(
         goxlr: Box<dyn FullGoXLRDevice>,
         hardware: HardwareStatus,
-        settings_handle: &'a SettingsHandle,
+        settings_handle: SettingsHandle,
         global_events: Sender<EventTriggers>,
-    ) -> Result<Device<'a>> {
+    ) -> Result<Device> {
         debug!("New Device Loading..");
 
         let mut device_type = "";
