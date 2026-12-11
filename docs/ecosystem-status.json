@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T23:46:06Z",
+  "generated_at": "2026-12-11T02:07:35Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 10,
+      "ahead_by": 12,
       "behind_by": 3,
-      "pushed_at": "2026-12-08T22:31:35Z"
+      "pushed_at": "2026-12-10T21:58:13Z"
     }
   },
   "active_forks": [
@@ -1492,12 +1492,36 @@
   ],
   "discovered_repos": [
     {
+      "repo": "YTW111/Vino-GoXLR",
+      "url": "https://github.com/YTW111/Vino-GoXLR",
+      "stars": 0,
+      "language": null,
+      "pushed_at": "2026-12-10T16:20:55Z",
+      "description": "VINO Software Updates"
+    },
+    {
+      "repo": "nodewright/goxlr-mini-rs",
+      "url": "https://github.com/nodewright/goxlr-mini-rs",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-10T07:07:54Z",
+      "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
+    },
+    {
       "repo": "LeeBread/POV-XLR",
       "url": "https://github.com/LeeBread/POV-XLR",
       "stars": 0,
       "language": "C#",
-      "pushed_at": "2026-12-09T22:31:00Z",
+      "pushed_at": "2026-12-10T00:46:27Z",
       "description": "GoXLR control app replacement"
+    },
+    {
+      "repo": "Igiderbree/goxlr-bridge",
+      "url": "https://github.com/Igiderbree/goxlr-bridge",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-09T21:20:17Z",
+      "description": ""
     },
     {
       "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
@@ -1578,14 +1602,6 @@
       "language": "C++",
       "pushed_at": "2026-12-02T03:37:48Z",
       "description": "macOS audio devices for each channel pair of a full-size GoXLR"
-    },
-    {
-      "repo": "Faulto/hyperx-goxlr-volume",
-      "url": "https://github.com/Faulto/hyperx-goxlr-volume",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-11-25T23:29:40Z",
-      "description": "Use a HyperX Cloud Alpha 2 Wireless wheel and playback mute to control GoXLR headphones on Linux."
     }
   ],
   "feeds": {

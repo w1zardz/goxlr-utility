@@ -1,17 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-09T23:46:06Z`
+Updated (UTC): `2026-12-11T02:07:35Z`
 
 ## Changes Since Previous Run
 
-- Upstream main moved: 49ab4e4 -> 86241e4 (Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states)
-- Watched repo updated: Skolastico/SlopXLR (bd14be0) — Prevent USB discovery from invalidating active GoXLR handles
+- No new commits, releases, issues, PRs, or driver/firmware updates detected.
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `10`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `12`, behind `3`
 
 ### Open Upstream PRs
 
@@ -101,7 +100,10 @@ _None._
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
-| [LeeBread/POV-XLR](https://github.com/LeeBread/POV-XLR) | C# | 0 | 2026-12-09 | GoXLR control app replacement |
+| [YTW111/Vino-GoXLR](https://github.com/YTW111/Vino-GoXLR) | — | 0 | 2026-12-10 | VINO Software Updates |
+| [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-10 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
+| [LeeBread/POV-XLR](https://github.com/LeeBread/POV-XLR) | C# | 0 | 2026-12-10 | GoXLR control app replacement |
+| [Igiderbree/goxlr-bridge](https://github.com/Igiderbree/goxlr-bridge) | Rust | 0 | 2026-12-09 |  |
 | [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-09 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-09 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-09 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
@@ -112,4 +114,3 @@ _None._
 | [ereyes-jr/XLR-Studio](https://github.com/ereyes-jr/XLR-Studio) | C# | 0 | 2026-12-06 | GoXLR mini is no longer getting updates, and I had some issues with the software. So I threw it away Kobe style, reverse |
 | [raevibe/tuxlr](https://github.com/raevibe/tuxlr) | Rust | 0 | 2026-12-04 | Standalone Linux desktop app for the TC-Helicon GoXLR and GoXLR Mini, written in Rust (built on GoXLR Utility) |
 | [aaronr7734/goxlr-devices-macos](https://github.com/aaronr7734/goxlr-devices-macos) | C++ | 0 | 2026-12-02 | macOS audio devices for each channel pair of a full-size GoXLR |
-| [Faulto/hyperx-goxlr-volume](https://github.com/Faulto/hyperx-goxlr-volume) | Python | 0 | 2026-11-25 | Use a HyperX Cloud Alpha 2 Wireless wheel and playback mute to control GoXLR headphones on Linux. |
