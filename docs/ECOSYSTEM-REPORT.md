@@ -1,16 +1,17 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-11T02:07:35Z`
+Updated (UTC): `2026-12-13T00:42:15Z`
 
 ## Changes Since Previous Run
 
-- No new commits, releases, issues, PRs, or driver/firmware updates detected.
+- Watched repo updated: Skolastico/SlopXLR (5623458) — Show SlopXLR in English and Portuguese with screenshots and a quick start guide
+- Watched repo updated: CafeConFenix/MegaMixer (3a09297) — chore: ignore Rust and Tauri build artifacts
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `12`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `13`, behind `3`
 
 ### Open Upstream PRs
 
@@ -77,7 +78,7 @@ _None._
 | [GoXLR-on-Linux/goxlr-utility-streamdeck](https://github.com/GoXLR-on-Linux/goxlr-utility-streamdeck) | companion | 2026-06-11 | Merge pull request #13 from KindarConrath/setMonitorMix |
 | [pipeweaver/pipeweaver](https://github.com/pipeweaver/pipeweaver) | successor | 2026-12-02 | Merge pull request #41 from Snake1Byte/fix-ui-stuck-on-connecting |
 | [FrostyCoolSlug/sd-sampler](https://github.com/FrostyCoolSlug/sd-sampler) | successor | 2026-12-02 | Moved Bundle filename from .sdPlugin -> .streamDeckPlugin |
-| [Skolastico/SlopXLR](https://github.com/Skolastico/SlopXLR) | competitor_fork | 2026-12-09 | Prevent USB discovery from invalidating active GoXLR handles |
+| [Skolastico/SlopXLR](https://github.com/Skolastico/SlopXLR) | competitor_fork | 2026-12-12 | Show SlopXLR in English and Portuguese with screenshots and a quick start guide |
 | [MyNamesEMurray/goxlr-utility](https://github.com/MyNamesEMurray/goxlr-utility) | competitor_fork | 2026-11-04 | Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests |
 | [HELLOZOYEAH/goxlr-excellent](https://github.com/HELLOZOYEAH/goxlr-excellent) | competitor_fork | 2026-11-29 | GoXLR Excellent 2026.11.29.9 |
 | [RussianSanta12/GoXLR-Reviveware](https://github.com/RussianSanta12/GoXLR-Reviveware) | competitor | 2026-12-04 | feat(autotune): v2 - louder, fuller, keyboard-aware, mic profile export (#2) |
@@ -93,18 +94,20 @@ _None._
 | [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
-| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-01 | Add files via upload |
+| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-13 | chore: ignore Rust and Tauri build artifacts |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 
 ## Newly Discovered Active GoXLR Repositories
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
+| [LordAccy/GoXLR-Mayhem-Releases](https://github.com/LordAccy/GoXLR-Mayhem-Releases) | — | 0 | 2026-12-13 | Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion. |
+| [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-12 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
+| [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-12 |  |
 | [YTW111/Vino-GoXLR](https://github.com/YTW111/Vino-GoXLR) | — | 0 | 2026-12-10 | VINO Software Updates |
 | [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-10 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
 | [LeeBread/POV-XLR](https://github.com/LeeBread/POV-XLR) | C# | 0 | 2026-12-10 | GoXLR control app replacement |
 | [Igiderbree/goxlr-bridge](https://github.com/Igiderbree/goxlr-bridge) | Rust | 0 | 2026-12-09 |  |
-| [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-09 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-09 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-09 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
 | [NerdyTeK/NerdyTeK-Apps](https://github.com/NerdyTeK/NerdyTeK-Apps) | Batchfile | 1 | 2026-12-07 | NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or toge |
@@ -113,4 +116,3 @@ _None._
 | [TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026](https://github.com/TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026) | — | 10 | 2026-12-06 | tc helicon goxlr setup windows — TC Helicon GoXLR for Windows 11 and 10. Direct download, install steps and setup guide. |
 | [ereyes-jr/XLR-Studio](https://github.com/ereyes-jr/XLR-Studio) | C# | 0 | 2026-12-06 | GoXLR mini is no longer getting updates, and I had some issues with the software. So I threw it away Kobe style, reverse |
 | [raevibe/tuxlr](https://github.com/raevibe/tuxlr) | Rust | 0 | 2026-12-04 | Standalone Linux desktop app for the TC-Helicon GoXLR and GoXLR Mini, written in Rust (built on GoXLR Utility) |
-| [aaronr7734/goxlr-devices-macos](https://github.com/aaronr7734/goxlr-devices-macos) | C++ | 0 | 2026-12-02 | macOS audio devices for each channel pair of a full-size GoXLR |

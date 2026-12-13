@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T02:07:35Z",
+  "generated_at": "2026-12-13T00:42:15Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 12,
+      "ahead_by": 13,
       "behind_by": 3,
-      "pushed_at": "2026-12-10T21:58:13Z"
+      "pushed_at": "2026-12-11T02:07:36Z"
     }
   },
   "active_forks": [
@@ -928,7 +928,7 @@
       "notes": "Stream Deck plugin for GoXLR Utility",
       "url": "https://github.com/GoXLR-on-Linux/goxlr-utility-streamdeck",
       "stars": 70,
-      "open_issues": 2,
+      "open_issues": 3,
       "language": "JavaScript",
       "pushed_at": "2026-06-11T15:06:35Z",
       "recent_commits": [
@@ -1011,22 +1011,22 @@
       "stars": 1,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-09T01:23:23Z",
+      "pushed_at": "2026-12-12T03:41:41Z",
       "recent_commits": [
         {
-          "sha": "bd14be0",
-          "date": "2026-12-09T01:23:12Z",
-          "message": "Prevent USB discovery from invalidating active GoXLR handles"
+          "sha": "5623458",
+          "date": "2026-12-12T03:41:31Z",
+          "message": "Show SlopXLR in English and Portuguese with screenshots and a quick start guide"
         },
         {
-          "sha": "76b73dd",
-          "date": "2026-12-07T18:21:58Z",
-          "message": "Fix control security, soundboard playback and settings persistence"
+          "sha": "d78593a",
+          "date": "2026-12-12T03:34:02Z",
+          "message": "Release SlopXLR 0.3.0 on the stable Windows channel"
         },
         {
-          "sha": "08b4367",
-          "date": "2026-10-13T10:52:11Z",
-          "message": "Delete AI_POLICY.md"
+          "sha": "1fe3d1b",
+          "date": "2026-12-12T03:26:21Z",
+          "message": "Adapt SlopXLR to smaller windows and improve audio control reliability"
         }
       ]
     },
@@ -1440,25 +1440,25 @@
       "category": "competitor",
       "notes": "Windows 11 Rust/Tauri digital audio router with GoXLR Utility integration",
       "url": "https://github.com/CafeConFenix/MegaMixer",
-      "stars": 4,
+      "stars": 3,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-01T08:15:27Z",
+      "pushed_at": "2026-12-13T00:37:15Z",
       "recent_commits": [
         {
-          "sha": "b3bd3a4",
-          "date": "2026-12-01T08:12:40Z",
-          "message": "Add files via upload"
+          "sha": "3a09297",
+          "date": "2026-12-13T00:37:15Z",
+          "message": "chore: ignore Rust and Tauri build artifacts"
         },
         {
-          "sha": "fd4cb8b",
-          "date": "2026-11-28T10:04:22Z",
-          "message": "Delete .github/workflows/release.yml"
+          "sha": "da37856",
+          "date": "2026-12-12T23:36:32Z",
+          "message": "ci: limit release write permission to Windows build job"
         },
         {
-          "sha": "37070c0",
-          "date": "2026-11-28T09:54:19Z",
-          "message": "Fix indentation in build.yml for release notes"
+          "sha": "f62bc2b",
+          "date": "2026-12-12T23:33:39Z",
+          "message": "Enable a restrictive Content Security Policy"
         }
       ]
     },
@@ -1492,6 +1492,30 @@
   ],
   "discovered_repos": [
     {
+      "repo": "LordAccy/GoXLR-Mayhem-Releases",
+      "url": "https://github.com/LordAccy/GoXLR-Mayhem-Releases",
+      "stars": 0,
+      "language": null,
+      "pushed_at": "2026-12-13T00:00:02Z",
+      "description": "Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion."
+    },
+    {
+      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
+      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
+      "stars": 8,
+      "language": null,
+      "pushed_at": "2026-12-12T23:47:44Z",
+      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
+    },
+    {
+      "repo": "RealSchnobel/GoXLR-PAD",
+      "url": "https://github.com/RealSchnobel/GoXLR-PAD",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-12T17:51:45Z",
+      "description": ""
+    },
+    {
       "repo": "YTW111/Vino-GoXLR",
       "url": "https://github.com/YTW111/Vino-GoXLR",
       "stars": 0,
@@ -1522,14 +1546,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-09T21:20:17Z",
       "description": ""
-    },
-    {
-      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
-      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
-      "stars": 8,
-      "language": null,
-      "pushed_at": "2026-12-09T14:38:14Z",
-      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
     },
     {
       "repo": "ferenyl/goxlrutil_api",
@@ -1594,14 +1610,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-04T20:45:25Z",
       "description": "Standalone Linux desktop app for the TC-Helicon GoXLR and GoXLR Mini, written in Rust (built on GoXLR Utility)"
-    },
-    {
-      "repo": "aaronr7734/goxlr-devices-macos",
-      "url": "https://github.com/aaronr7734/goxlr-devices-macos",
-      "stars": 0,
-      "language": "C++",
-      "pushed_at": "2026-12-02T03:37:48Z",
-      "description": "macOS audio devices for each channel pair of a full-size GoXLR"
     }
   ],
   "feeds": {
