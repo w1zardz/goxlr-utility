@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T00:16:26Z",
+  "generated_at": "2026-12-15T05:48:47Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,12 +125,50 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 14,
+      "ahead_by": 15,
       "behind_by": 3,
-      "pushed_at": "2026-12-13T00:42:16Z"
+      "pushed_at": "2026-12-14T00:16:27Z"
     }
   },
   "active_forks": [
+    {
+      "repo": "TheAntVenom/GoXLRGB",
+      "url": "https://github.com/TheAntVenom/GoXLRGB",
+      "branch": "goxlrgb",
+      "pushed_at": "2026-12-14T21:37:52Z",
+      "ahead_by": 18,
+      "behind_by": 13,
+      "recent_commits": [
+        {
+          "sha": "06bbca3",
+          "date": "2026-12-13T08:18:31Z",
+          "message": "Simplify how muted and selected buttons stand out: automatic, or your own color"
+        },
+        {
+          "sha": "d6a92ca",
+          "date": "2026-12-13T08:26:07Z",
+          "message": "Update the README's pictures, and a test that depended on chance"
+        },
+        {
+          "sha": "559e7c3",
+          "date": "2026-12-14T21:19:08Z",
+          "message": "Add a Linux version: the effects service, a web page for the app and creator, and a .deb"
+        },
+        {
+          "sha": "456808b",
+          "date": "2026-12-14T21:28:12Z",
+          "message": "Linux: recommend a sound system, as the utility stops working without one"
+        },
+        {
+          "sha": "0d171c8",
+          "date": "2026-12-14T21:36:23Z",
+          "message": "Describe the experimental Linux version, and add a form for reports"
+        }
+      ],
+      "ahead_branches": [
+        "goxlrgb(+18)"
+      ]
+    },
     {
       "repo": "powange/goxlr-desk",
       "url": "https://github.com/powange/goxlr-desk",
@@ -174,44 +212,6 @@
         "main(+120)",
         "release/1.0.2(+115)",
         "release/1.0.3(+119)"
-      ]
-    },
-    {
-      "repo": "TheAntVenom/GoXLRGB",
-      "url": "https://github.com/TheAntVenom/GoXLRGB",
-      "branch": "goxlrgb",
-      "pushed_at": "2026-12-13T08:26:20Z",
-      "ahead_by": 15,
-      "behind_by": 13,
-      "recent_commits": [
-        {
-          "sha": "df401d2",
-          "date": "2026-12-13T08:11:15Z",
-          "message": "Fit the right side of the window without scrolling"
-        },
-        {
-          "sha": "7a60541",
-          "date": "2026-12-13T08:15:35Z",
-          "message": "Adjust muted and selected buttons by darkening, brightening or coloring them"
-        },
-        {
-          "sha": "e30177a",
-          "date": "2026-12-13T08:16:33Z",
-          "message": "Version 0.9.1"
-        },
-        {
-          "sha": "06bbca3",
-          "date": "2026-12-13T08:18:31Z",
-          "message": "Simplify how muted and selected buttons stand out: automatic, or your own color"
-        },
-        {
-          "sha": "d6a92ca",
-          "date": "2026-12-13T08:26:07Z",
-          "message": "Update the README's pictures, and a test that depended on chance"
-        }
-      ],
-      "ahead_branches": [
-        "goxlrgb(+15)"
       ]
     },
     {
@@ -1017,8 +1017,13 @@
       "stars": 1,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-12T03:41:41Z",
+      "pushed_at": "2026-12-14T13:08:23Z",
       "recent_commits": [
+        {
+          "sha": "c77bb2b",
+          "date": "2026-12-14T13:08:13Z",
+          "message": "Capture initial GoXLR Mini fader positions and recover missed input events on Windows"
+        },
         {
           "sha": "5623458",
           "date": "2026-12-12T03:41:31Z",
@@ -1028,11 +1033,6 @@
           "sha": "d78593a",
           "date": "2026-12-12T03:34:02Z",
           "message": "Release SlopXLR 0.3.0 on the stable Windows channel"
-        },
-        {
-          "sha": "1fe3d1b",
-          "date": "2026-12-12T03:26:21Z",
-          "message": "Adapt SlopXLR to smaller windows and improve audio control reliability"
         }
       ]
     },
@@ -1447,9 +1447,9 @@
       "notes": "Windows 11 Rust/Tauri digital audio router with GoXLR Utility integration",
       "url": "https://github.com/CafeConFenix/MegaMixer",
       "stars": 3,
-      "open_issues": 0,
+      "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-13T12:24:43Z",
+      "pushed_at": "2026-12-14T10:13:38Z",
       "recent_commits": [
         {
           "sha": "eabf111",
@@ -1498,6 +1498,22 @@
   ],
   "discovered_repos": [
     {
+      "repo": "NerdyTeK/NerdyTeK-GoXLR",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
+      "stars": 1,
+      "language": "PowerShell",
+      "pushed_at": "2026-12-15T03:34:09Z",
+      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
+    },
+    {
+      "repo": "LordAccy/GoXLR-Mayhem-Releases",
+      "url": "https://github.com/LordAccy/GoXLR-Mayhem-Releases",
+      "stars": 0,
+      "language": null,
+      "pushed_at": "2026-12-14T09:38:08Z",
+      "description": "Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion."
+    },
+    {
       "repo": "Dev-BigDaemon/goxlr-linux-native",
       "url": "https://github.com/Dev-BigDaemon/goxlr-linux-native",
       "stars": 0,
@@ -1520,14 +1536,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-13T17:08:28Z",
       "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
-    },
-    {
-      "repo": "LordAccy/GoXLR-Mayhem-Releases",
-      "url": "https://github.com/LordAccy/GoXLR-Mayhem-Releases",
-      "stars": 0,
-      "language": null,
-      "pushed_at": "2026-12-13T16:19:38Z",
-      "description": "Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion."
     },
     {
       "repo": "xPatrick096/tastendeck",
@@ -1600,14 +1608,6 @@
       "language": "Python",
       "pushed_at": "2026-12-09T05:33:55Z",
       "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
-    },
-    {
-      "repo": "NerdyTeK/NerdyTeK-GoXLR",
-      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
-      "stars": 1,
-      "language": "PowerShell",
-      "pushed_at": "2026-12-07T14:51:31Z",
-      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
     },
     {
       "repo": "TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
