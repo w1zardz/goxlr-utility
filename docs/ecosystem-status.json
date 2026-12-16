@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T05:48:47Z",
+  "generated_at": "2026-12-16T03:59:20Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 15,
+      "ahead_by": 16,
       "behind_by": 3,
-      "pushed_at": "2026-12-14T00:16:27Z"
+      "pushed_at": "2026-12-15T05:48:49Z"
     }
   },
   "active_forks": [
@@ -135,25 +135,10 @@
       "repo": "TheAntVenom/GoXLRGB",
       "url": "https://github.com/TheAntVenom/GoXLRGB",
       "branch": "goxlrgb",
-      "pushed_at": "2026-12-14T21:37:52Z",
-      "ahead_by": 18,
+      "pushed_at": "2026-12-15T20:21:43Z",
+      "ahead_by": 21,
       "behind_by": 13,
       "recent_commits": [
-        {
-          "sha": "06bbca3",
-          "date": "2026-12-13T08:18:31Z",
-          "message": "Simplify how muted and selected buttons stand out: automatic, or your own color"
-        },
-        {
-          "sha": "d6a92ca",
-          "date": "2026-12-13T08:26:07Z",
-          "message": "Update the README's pictures, and a test that depended on chance"
-        },
-        {
-          "sha": "559e7c3",
-          "date": "2026-12-14T21:19:08Z",
-          "message": "Add a Linux version: the effects service, a web page for the app and creator, and a .deb"
-        },
         {
           "sha": "456808b",
           "date": "2026-12-14T21:28:12Z",
@@ -163,10 +148,25 @@
           "sha": "0d171c8",
           "date": "2026-12-14T21:36:23Z",
           "message": "Describe the experimental Linux version, and add a form for reports"
+        },
+        {
+          "sha": "28917e5",
+          "date": "2026-12-15T19:36:40Z",
+          "message": "Hear about Windows shutdowns early, so the GoXLR shows the profile's lighting afterwards"
+        },
+        {
+          "sha": "f0cb30d",
+          "date": "2026-12-15T19:41:21Z",
+          "message": "Keep the tests in a private repository"
+        },
+        {
+          "sha": "11386f8",
+          "date": "2026-12-15T20:08:55Z",
+          "message": "Wait for a GoXLR to settle after connecting before showing effects"
         }
       ],
       "ahead_branches": [
-        "goxlrgb(+18)"
+        "goxlrgb(+21)"
       ]
     },
     {
@@ -934,7 +934,7 @@
       "notes": "Stream Deck plugin for GoXLR Utility",
       "url": "https://github.com/GoXLR-on-Linux/goxlr-utility-streamdeck",
       "stars": 70,
-      "open_issues": 3,
+      "open_issues": 4,
       "language": "JavaScript",
       "pushed_at": "2026-06-11T15:06:35Z",
       "recent_commits": [

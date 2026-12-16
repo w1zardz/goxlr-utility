@@ -1,17 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-15T05:48:47Z`
+Updated (UTC): `2026-12-16T03:59:20Z`
 
 ## Changes Since Previous Run
 
-- Active fork updated: TheAntVenom/GoXLRGB (+18 ahead) — Describe the experimental Linux version, and add a form for reports
-- Watched repo updated: Skolastico/SlopXLR (c77bb2b) — Capture initial GoXLR Mini fader positions and recover missed input events on Windows
+- Active fork updated: TheAntVenom/GoXLRGB (+21 ahead) — Wait for a GoXLR to settle after connecting before showing effects
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `15`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `16`, behind `3`
 
 ### Open Upstream PRs
 
@@ -46,7 +45,7 @@ _None._
 
 | Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |
 |---|---|---:|---|---|
-| [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +18 / -13 | 2026-12-14 | Describe the experimental Linux version, and add a form for reports |
+| [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +21 / -13 | 2026-12-15 | Wait for a GoXLR to settle after connecting before showing effects |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | `main` (+7 more) | +120 / -3 | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | `local-changes` | +38 / -3 | 2026-12-05 | Split this Mac's notes out of the public notes |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | `main` | +4 / -3 | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
