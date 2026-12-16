@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T03:59:20Z",
+  "generated_at": "2026-12-16T19:13:25Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 16,
+      "ahead_by": 17,
       "behind_by": 3,
-      "pushed_at": "2026-12-15T05:48:49Z"
+      "pushed_at": "2026-12-16T03:59:21Z"
     }
   },
   "active_forks": [
@@ -1498,6 +1498,30 @@
   ],
   "discovered_repos": [
     {
+      "repo": "ferenyl/goxlrutil_api",
+      "url": "https://github.com/ferenyl/goxlrutil_api",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-16T07:31:14Z",
+      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
+    },
+    {
+      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
+      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-16T07:27:17Z",
+      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
+    },
+    {
+      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
+      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
+      "stars": 8,
+      "language": null,
+      "pushed_at": "2026-12-16T05:19:42Z",
+      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
+    },
+    {
       "repo": "NerdyTeK/NerdyTeK-GoXLR",
       "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
       "stars": 1,
@@ -1554,14 +1578,6 @@
       "description": "GoXLR Utility WebAssembly plugin for TownCrier"
     },
     {
-      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
-      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
-      "stars": 8,
-      "language": null,
-      "pushed_at": "2026-12-12T23:47:44Z",
-      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
-    },
-    {
       "repo": "RealSchnobel/GoXLR-PAD",
       "url": "https://github.com/RealSchnobel/GoXLR-PAD",
       "stars": 0,
@@ -1592,22 +1608,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-09T21:20:17Z",
       "description": ""
-    },
-    {
-      "repo": "ferenyl/goxlrutil_api",
-      "url": "https://github.com/ferenyl/goxlrutil_api",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-09T05:58:31Z",
-      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
-    },
-    {
-      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
-      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-09T05:33:55Z",
-      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
     },
     {
       "repo": "TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
