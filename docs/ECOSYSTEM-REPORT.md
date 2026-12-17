@@ -1,16 +1,18 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-16T19:13:25Z`
+Updated (UTC): `2026-12-17T15:29:06Z`
 
 ## Changes Since Previous Run
 
-- No new commits, releases, issues, PRs, or driver/firmware updates detected.
+- Active fork updated: Hoax017/goxlr-utility (+1 ahead) — feat: support the official TC-Helicon Stream Deck plugin
+- Active fork updated: TheAntVenom/GoXLRGB (+25 ahead) — Update the README's pictures for the look picker
+- Watched repo updated: CafeConFenix/MegaMixer (ed1a4d0) — feat: per-plugin audio diagnostics and routing warning (0.2.4)
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `17`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `18`, behind `3`
 
 ### Open Upstream PRs
 
@@ -45,7 +47,8 @@ _None._
 
 | Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |
 |---|---|---:|---|---|
-| [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +21 / -13 | 2026-12-15 | Wait for a GoXLR to settle after connecting before showing effects |
+| [Hoax017/goxlr-utility](https://github.com/Hoax017/goxlr-utility) | `feat/streamdeck-official-plugin` | +1 / -0 | 2026-12-16 | feat: support the official TC-Helicon Stream Deck plugin |
+| [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +25 / -13 | 2026-12-16 | Update the README's pictures for the look picker |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | `main` (+7 more) | +120 / -3 | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | `local-changes` | +38 / -3 | 2026-12-05 | Split this Mac's notes out of the public notes |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | `main` | +4 / -3 | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
@@ -65,7 +68,6 @@ _None._
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | `main` (+1 more) | +21 / -6 | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | `fix-windows-status` | +1 / -6 | 2026-07-08 | 仮修正第2段 |
 | [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | `main` | +3 / -6 | 2026-06-12 | Fix release builds |
-| [AZIIZALOYIBI/goxlr-utility](https://github.com/AZIIZALOYIBI/goxlr-utility) | `claude/develop-high-fidelity-music` (+3 more) | +6 / -771 | 2026-04-18 | Fix C installer string escaping and verify compilation |
 
 ## Watched Companion & Competitor Repositories
 
@@ -93,7 +95,7 @@ _None._
 | [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
-| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-14 | docs: corregir nombres de instaladores Windows |
+| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-17 | feat: per-plugin audio diagnostics and routing warning (0.2.4) |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 
 ## Newly Discovered Active GoXLR Repositories
