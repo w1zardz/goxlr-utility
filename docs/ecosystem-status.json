@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T19:13:25Z",
+  "generated_at": "2026-12-17T15:29:06Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,48 +125,66 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 17,
+      "ahead_by": 18,
       "behind_by": 3,
-      "pushed_at": "2026-12-16T03:59:21Z"
+      "pushed_at": "2026-12-16T19:13:26Z"
     }
   },
   "active_forks": [
     {
+      "repo": "Hoax017/goxlr-utility",
+      "url": "https://github.com/Hoax017/goxlr-utility",
+      "branch": "feat/streamdeck-official-plugin",
+      "pushed_at": "2026-12-16T22:05:09Z",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "54649f8",
+          "date": "2026-12-16T21:46:15Z",
+          "message": "feat: support the official TC-Helicon Stream Deck plugin"
+        }
+      ],
+      "ahead_branches": [
+        "feat/streamdeck-official-plugin(+1)"
+      ]
+    },
+    {
       "repo": "TheAntVenom/GoXLRGB",
       "url": "https://github.com/TheAntVenom/GoXLRGB",
       "branch": "goxlrgb",
-      "pushed_at": "2026-12-15T20:21:43Z",
-      "ahead_by": 21,
+      "pushed_at": "2026-12-16T21:50:36Z",
+      "ahead_by": 25,
       "behind_by": 13,
       "recent_commits": [
-        {
-          "sha": "456808b",
-          "date": "2026-12-14T21:28:12Z",
-          "message": "Linux: recommend a sound system, as the utility stops working without one"
-        },
-        {
-          "sha": "0d171c8",
-          "date": "2026-12-14T21:36:23Z",
-          "message": "Describe the experimental Linux version, and add a form for reports"
-        },
-        {
-          "sha": "28917e5",
-          "date": "2026-12-15T19:36:40Z",
-          "message": "Hear about Windows shutdowns early, so the GoXLR shows the profile's lighting afterwards"
-        },
-        {
-          "sha": "f0cb30d",
-          "date": "2026-12-15T19:41:21Z",
-          "message": "Keep the tests in a private repository"
-        },
         {
           "sha": "11386f8",
           "date": "2026-12-15T20:08:55Z",
           "message": "Wait for a GoXLR to settle after connecting before showing effects"
+        },
+        {
+          "sha": "e580e6a",
+          "date": "2026-12-16T21:04:34Z",
+          "message": "Add eight looks, and choose looks from a picker with live previews"
+        },
+        {
+          "sha": "e9c266b",
+          "date": "2026-12-16T21:31:02Z",
+          "message": "Look changes: strobe randomness, reverse, fire directions, and more"
+        },
+        {
+          "sha": "0285317",
+          "date": "2026-12-16T21:47:59Z",
+          "message": "Call Strobe's speed Frequency"
+        },
+        {
+          "sha": "b94ae37",
+          "date": "2026-12-16T21:50:15Z",
+          "message": "Update the README's pictures for the look picker"
         }
       ],
       "ahead_branches": [
-        "goxlrgb(+21)"
+        "goxlrgb(+25)"
       ]
     },
     {
@@ -803,47 +821,6 @@
       "ahead_branches": [
         "main(+3)"
       ]
-    },
-    {
-      "repo": "AZIIZALOYIBI/goxlr-utility",
-      "url": "https://github.com/AZIIZALOYIBI/goxlr-utility",
-      "branch": "claude/develop-high-fidelity-music",
-      "pushed_at": "2026-04-18T22:43:26Z",
-      "ahead_by": 6,
-      "behind_by": 771,
-      "recent_commits": [
-        {
-          "sha": "d45e658",
-          "date": "2026-04-18T22:10:34Z",
-          "message": "Merge pull request #1 from AZIIZALOYIBI/claude/set-strong-settings-for-singing"
-        },
-        {
-          "sha": "1a6f1ab",
-          "date": "2026-04-18T22:22:24Z",
-          "message": "Create singing profile binary installer"
-        },
-        {
-          "sha": "666c70f",
-          "date": "2026-04-18T22:25:48Z",
-          "message": "Add files via upload"
-        },
-        {
-          "sha": "617e3b7",
-          "date": "2026-04-18T22:36:22Z",
-          "message": "Add professional high-fidelity singing profiles with enhanced settings"
-        },
-        {
-          "sha": "8938fb0",
-          "date": "2026-04-18T22:36:58Z",
-          "message": "Fix C installer string escaping and verify compilation"
-        }
-      ],
-      "ahead_branches": [
-        "claude/develop-high-fidelity-music(+6)",
-        "claude/set-strong-settings-for-singing(+1)",
-        "main(+5)",
-        "patch-1(+1)"
-      ]
     }
   ],
   "watched_repos": [
@@ -1449,22 +1426,22 @@
       "stars": 3,
       "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-14T10:13:38Z",
+      "pushed_at": "2026-12-17T14:18:33Z",
       "recent_commits": [
         {
-          "sha": "eabf111",
-          "date": "2026-12-13T12:24:42Z",
-          "message": "docs: corregir nombres de instaladores Windows"
+          "sha": "ed1a4d0",
+          "date": "2026-12-17T14:12:46Z",
+          "message": "feat: per-plugin audio diagnostics and routing warning (0.2.4)"
         },
         {
-          "sha": "da1b2b2",
-          "date": "2026-12-13T12:24:40Z",
-          "message": "docs: correct Windows installer asset names"
+          "sha": "6e3a439",
+          "date": "2026-12-17T11:00:38Z",
+          "message": "fix: closing crash when removing a VST plugin; destroy plugins on the host thread (0.2.3)"
         },
         {
-          "sha": "e86c46f",
-          "date": "2026-12-13T09:24:22Z",
-          "message": "Añadir contadores dinámicos de descargas y estrellas"
+          "sha": "dde78c2",
+          "date": "2026-12-17T10:46:18Z",
+          "message": "fix: make VST effects on apps work without a parking device (mute original session) (0.2.2)"
         }
       ]
     },
