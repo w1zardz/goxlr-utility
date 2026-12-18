@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T15:29:06Z",
+  "generated_at": "2026-12-18T15:28:24Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 18,
+      "ahead_by": 19,
       "behind_by": 3,
-      "pushed_at": "2026-12-16T19:13:26Z"
+      "pushed_at": "2026-12-17T15:29:07Z"
     }
   },
   "active_forks": [
@@ -1426,22 +1426,22 @@
       "stars": 3,
       "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-17T14:18:33Z",
+      "pushed_at": "2026-12-18T00:06:05Z",
       "recent_commits": [
         {
-          "sha": "ed1a4d0",
-          "date": "2026-12-17T14:12:46Z",
-          "message": "feat: per-plugin audio diagnostics and routing warning (0.2.4)"
+          "sha": "b02b3a8",
+          "date": "2026-12-18T00:00:40Z",
+          "message": "chore: cleanup, fix missing cable FX label, less engine work without plugins (0.3.2)"
         },
         {
-          "sha": "6e3a439",
-          "date": "2026-12-17T11:00:38Z",
-          "message": "fix: closing crash when removing a VST plugin; destroy plugins on the host thread (0.2.3)"
+          "sha": "ff4ae60",
+          "date": "2026-12-17T23:53:34Z",
+          "message": "fix: reorder with pointer dragging instead of HTML5 drag and drop (0.3.1)"
         },
         {
-          "sha": "dde78c2",
-          "date": "2026-12-17T10:46:18Z",
-          "message": "fix: make VST effects on apps work without a parking device (mute original session) (0.2.2)"
+          "sha": "4143b05",
+          "date": "2026-12-17T23:42:37Z",
+          "message": "feat: drag to reorder apps and outputs; search the VST3 plugin list (0.3.0)"
         }
       ]
     },
@@ -1474,6 +1474,22 @@
     }
   ],
   "discovered_repos": [
+    {
+      "repo": "WEEEEED/InizioXlr",
+      "url": "https://github.com/WEEEEED/InizioXlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-18T14:45:36Z",
+      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
+    },
+    {
+      "repo": "AboveConstraints/above-go-xlr",
+      "url": "https://github.com/AboveConstraints/above-go-xlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-17T21:35:31Z",
+      "description": "For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new features"
+    },
     {
       "repo": "ferenyl/goxlrutil_api",
       "url": "https://github.com/ferenyl/goxlrutil_api",
@@ -1523,6 +1539,14 @@
       "description": ""
     },
     {
+      "repo": "EtrAZycho/reverna-releases",
+      "url": "https://github.com/EtrAZycho/reverna-releases",
+      "stars": 1,
+      "language": null,
+      "pushed_at": "2026-12-13T20:43:56Z",
+      "description": "REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ, sampler and OBS integration."
+    },
+    {
       "repo": "Daaboulex/goxlr-hm-nix",
       "url": "https://github.com/Daaboulex/goxlr-hm-nix",
       "stars": 0,
@@ -1569,30 +1593,6 @@
       "language": null,
       "pushed_at": "2026-12-10T16:20:55Z",
       "description": "VINO Software Updates"
-    },
-    {
-      "repo": "LeeBread/POV-XLR",
-      "url": "https://github.com/LeeBread/POV-XLR",
-      "stars": 0,
-      "language": "C#",
-      "pushed_at": "2026-12-10T00:46:27Z",
-      "description": "GoXLR control app replacement"
-    },
-    {
-      "repo": "Igiderbree/goxlr-bridge",
-      "url": "https://github.com/Igiderbree/goxlr-bridge",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-09T21:20:17Z",
-      "description": ""
-    },
-    {
-      "repo": "TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
-      "url": "https://github.com/TunnelJumperFurnace/TC-Helicon-GoXLR-Download-Windows-11-Setup-2026",
-      "stars": 10,
-      "language": null,
-      "pushed_at": "2026-12-06T11:36:34Z",
-      "description": "tc helicon goxlr setup windows — TC Helicon GoXLR for Windows 11 and 10. Direct download, install steps and setup guide."
     }
   ],
   "feeds": {
