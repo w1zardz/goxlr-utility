@@ -1,16 +1,18 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-18T15:28:24Z`
+Updated (UTC): `2026-12-19T14:47:29Z`
 
 ## Changes Since Previous Run
 
-- Watched repo updated: CafeConFenix/MegaMixer (b02b3a8) — chore: cleanup, fix missing cable FX label, less engine work without plugins (0.3.2)
+- Active fork updated: nichtlegacy/goxlr-utility (+61 ahead) — Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters
+- Watched repo updated: nichtlegacy/goxlr-utility (d28375c) — Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters
+- Watched repo updated: CafeConFenix/MegaMixer (85d6f0b) — fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3)
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `19`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `20`, behind `3`
 
 ### Open Upstream PRs
 
@@ -45,12 +47,12 @@ _None._
 
 | Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |
 |---|---|---:|---|---|
+| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | `macos-virtual-audio` | +61 / -0 | 2026-12-19 | Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters |
 | [Hoax017/goxlr-utility](https://github.com/Hoax017/goxlr-utility) | `feat/streamdeck-official-plugin` | +1 / -0 | 2026-12-16 | feat: support the official TC-Helicon Stream Deck plugin |
 | [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +25 / -13 | 2026-12-16 | Update the README's pictures for the look picker |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | `main` (+7 more) | +120 / -3 | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | `local-changes` | +38 / -3 | 2026-12-05 | Split this Mac's notes out of the public notes |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | `main` | +4 / -3 | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
-| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | `macos-virtual-audio` | +53 / -3 | 2026-11-22 | Document the macOS audio incident and add regression tools |
 | [7ejal/goxlr-utility](https://github.com/7ejal/goxlr-utility) | `codex/native-mic-eq` (+2 more) | +36 / -3 | 2026-11-21 | Guard profile persistence test against uncached live compressor settings |
 | [Yolo-TM/goxlr-utility](https://github.com/Yolo-TM/goxlr-utility) | `feature/fader-paging` (+1 more) | +16 / -3 | 2026-11-20 | Bump Web Content to goxlr-ui 51ae7e4 (Pad Actions, channel names on fader screens) |
 | [Crosant/goxlr-utility](https://github.com/Crosant/goxlr-utility) | `fix/macos-coreaudio-device-detection` | +1 / -3 | 2026-11-19 | Fix GoXLR detection for aggregate devices on macOS 26+ |
@@ -84,7 +86,7 @@ _None._
 | [iammrwrath/NovaXLR](https://github.com/iammrwrath/NovaXLR) | competitor | 2026-12-08 | Update README: point download to releases page, remove redundancy, add UI preview |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | competitor_fork | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | competitor_fork | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
-| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-11-22 | Document the macOS audio incident and add regression tools |
+| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-12-19 | Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | competitor_fork | 2026-12-05 | Split this Mac's notes out of the public notes |
 | [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | competitor_fork | 2026-06-12 | Fix release builds |
 | [7ejal/goxlr-utility](https://github.com/7ejal/goxlr-utility) | competitor_fork | 2026-11-21 | Merge pull request #269 from RytisLT/fix-loop-gap |
@@ -93,14 +95,14 @@ _None._
 | [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
-| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-18 | chore: cleanup, fix missing cable FX label, less engine work without plugins (0.3.2) |
+| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-19 | fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3) |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 
 ## Newly Discovered Active GoXLR Repositories
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
-| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-18 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
+| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-19 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [AboveConstraints/above-go-xlr](https://github.com/AboveConstraints/above-go-xlr) | Rust | 0 | 2026-12-17 | For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new featur |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-16 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-16 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T15:28:24Z",
+  "generated_at": "2026-12-19T14:47:29Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,12 +125,50 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 19,
+      "ahead_by": 20,
       "behind_by": 3,
-      "pushed_at": "2026-12-17T15:29:07Z"
+      "pushed_at": "2026-12-18T15:28:26Z"
     }
   },
   "active_forks": [
+    {
+      "repo": "nichtlegacy/goxlr-utility",
+      "url": "https://github.com/nichtlegacy/goxlr-utility",
+      "branch": "macos-virtual-audio",
+      "pushed_at": "2026-12-19T14:33:15Z",
+      "ahead_by": 61,
+      "behind_by": 0,
+      "recent_commits": [
+        {
+          "sha": "c0f5d5a",
+          "date": "2026-12-19T13:09:35Z",
+          "message": "fix(macos): match virtual sampler routes and avoid default device fallback"
+        },
+        {
+          "sha": "3d08cdc",
+          "date": "2026-12-19T13:21:26Z",
+          "message": "feat(macos): monitor and recover audio units, adapt buffering and batch audio processing"
+        },
+        {
+          "sha": "c41ab94",
+          "date": "2026-12-19T14:05:51Z",
+          "message": "fix(macos): prebuffer GoXLR routes, adapt on first underrun and report callback timing"
+        },
+        {
+          "sha": "a429d26",
+          "date": "2026-12-19T14:21:15Z",
+          "message": "Keep 768 source frames buffered for 16 kHz headset microphones"
+        },
+        {
+          "sha": "d28375c",
+          "date": "2026-12-19T14:33:14Z",
+          "message": "Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters"
+        }
+      ],
+      "ahead_branches": [
+        "macos-virtual-audio(+61)"
+      ]
+    },
     {
       "repo": "Hoax017/goxlr-utility",
       "url": "https://github.com/Hoax017/goxlr-utility",
@@ -301,44 +339,6 @@
       ],
       "ahead_branches": [
         "main(+4)"
-      ]
-    },
-    {
-      "repo": "nichtlegacy/goxlr-utility",
-      "url": "https://github.com/nichtlegacy/goxlr-utility",
-      "branch": "macos-virtual-audio",
-      "pushed_at": "2026-11-22T16:32:48Z",
-      "ahead_by": 53,
-      "behind_by": 3,
-      "recent_commits": [
-        {
-          "sha": "baefb04",
-          "date": "2026-11-21T16:54:21Z",
-          "message": "fix(macos): let the Mac idle-sleep while the bridge runs audio IO"
-        },
-        {
-          "sha": "aa0b597",
-          "date": "2026-11-21T16:58:10Z",
-          "message": "feat(macos): choose which channels get a menubar volume slider"
-        },
-        {
-          "sha": "357035c",
-          "date": "2026-11-21T16:58:10Z",
-          "message": "build: sync embedded UI with the menubar slider settings"
-        },
-        {
-          "sha": "e139bc4",
-          "date": "2026-11-22T15:49:54Z",
-          "message": "Fix timestamped capture for macOS GoXLR devices"
-        },
-        {
-          "sha": "9f68c99",
-          "date": "2026-11-22T16:25:10Z",
-          "message": "Document the macOS audio incident and add regression tools"
-        }
-      ],
-      "ahead_branches": [
-        "macos-virtual-audio(+53)"
       ]
     },
     {
@@ -937,7 +937,7 @@
       "category": "successor",
       "notes": "FrostyCoolSlug next-gen Rust audio mixer",
       "url": "https://github.com/pipeweaver/pipeweaver",
-      "stars": 277,
+      "stars": 278,
       "open_issues": 9,
       "language": "Rust",
       "pushed_at": "2026-12-02T22:49:11Z",
@@ -1183,22 +1183,22 @@
       "stars": 0,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-11-22T16:32:48Z",
+      "pushed_at": "2026-12-19T14:33:15Z",
       "recent_commits": [
         {
-          "sha": "9f68c99",
-          "date": "2026-11-22T16:25:10Z",
-          "message": "Document the macOS audio incident and add regression tools"
+          "sha": "d28375c",
+          "date": "2026-12-19T14:33:14Z",
+          "message": "Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters"
         },
         {
-          "sha": "e139bc4",
-          "date": "2026-11-22T15:49:54Z",
-          "message": "Fix timestamped capture for macOS GoXLR devices"
+          "sha": "a429d26",
+          "date": "2026-12-19T14:21:15Z",
+          "message": "Keep 768 source frames buffered for 16 kHz headset microphones"
         },
         {
-          "sha": "357035c",
-          "date": "2026-11-21T16:58:10Z",
-          "message": "build: sync embedded UI with the menubar slider settings"
+          "sha": "c41ab94",
+          "date": "2026-12-19T14:05:51Z",
+          "message": "fix(macos): prebuffer GoXLR routes, adapt on first underrun and report callback timing"
         }
       ]
     },
@@ -1426,8 +1426,13 @@
       "stars": 3,
       "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-18T00:06:05Z",
+      "pushed_at": "2026-12-19T10:24:03Z",
       "recent_commits": [
+        {
+          "sha": "85d6f0b",
+          "date": "2026-12-19T10:17:13Z",
+          "message": "fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3)"
+        },
         {
           "sha": "b02b3a8",
           "date": "2026-12-18T00:00:40Z",
@@ -1437,11 +1442,6 @@
           "sha": "ff4ae60",
           "date": "2026-12-17T23:53:34Z",
           "message": "fix: reorder with pointer dragging instead of HTML5 drag and drop (0.3.1)"
-        },
-        {
-          "sha": "4143b05",
-          "date": "2026-12-17T23:42:37Z",
-          "message": "feat: drag to reorder apps and outputs; search the VST3 plugin list (0.3.0)"
         }
       ]
     },
@@ -1479,7 +1479,7 @@
       "url": "https://github.com/WEEEEED/InizioXlr",
       "stars": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-18T14:45:36Z",
+      "pushed_at": "2026-12-19T12:29:44Z",
       "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
