@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T14:47:29Z",
+  "generated_at": "2026-12-20T14:56:17Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 20,
+      "ahead_by": 21,
       "behind_by": 3,
-      "pushed_at": "2026-12-18T15:28:26Z"
+      "pushed_at": "2026-12-19T14:47:30Z"
     }
   },
   "active_forks": [
@@ -135,25 +135,10 @@
       "repo": "nichtlegacy/goxlr-utility",
       "url": "https://github.com/nichtlegacy/goxlr-utility",
       "branch": "macos-virtual-audio",
-      "pushed_at": "2026-12-19T14:33:15Z",
-      "ahead_by": 61,
+      "pushed_at": "2026-12-19T21:03:15Z",
+      "ahead_by": 64,
       "behind_by": 0,
       "recent_commits": [
-        {
-          "sha": "c0f5d5a",
-          "date": "2026-12-19T13:09:35Z",
-          "message": "fix(macos): match virtual sampler routes and avoid default device fallback"
-        },
-        {
-          "sha": "3d08cdc",
-          "date": "2026-12-19T13:21:26Z",
-          "message": "feat(macos): monitor and recover audio units, adapt buffering and batch audio processing"
-        },
-        {
-          "sha": "c41ab94",
-          "date": "2026-12-19T14:05:51Z",
-          "message": "fix(macos): prebuffer GoXLR routes, adapt on first underrun and report callback timing"
-        },
         {
           "sha": "a429d26",
           "date": "2026-12-19T14:21:15Z",
@@ -163,10 +148,25 @@
           "sha": "d28375c",
           "date": "2026-12-19T14:33:14Z",
           "message": "Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters"
+        },
+        {
+          "sha": "56373da",
+          "date": "2026-12-19T14:57:48Z",
+          "message": "Keep the macOS sampler input open through silence"
+        },
+        {
+          "sha": "a2c87ae",
+          "date": "2026-12-19T20:41:01Z",
+          "message": "Keep healthy macOS app taps across brief process list gaps and route helpers independently"
+        },
+        {
+          "sha": "561a35e",
+          "date": "2026-12-19T21:03:14Z",
+          "message": "Preserve macOS process taps across transient bundle attribution changes"
         }
       ],
       "ahead_branches": [
-        "macos-virtual-audio(+61)"
+        "macos-virtual-audio(+64)"
       ]
     },
     {
@@ -1183,22 +1183,22 @@
       "stars": 0,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-19T14:33:15Z",
+      "pushed_at": "2026-12-19T21:03:15Z",
       "recent_commits": [
         {
-          "sha": "d28375c",
-          "date": "2026-12-19T14:33:14Z",
-          "message": "Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters"
+          "sha": "561a35e",
+          "date": "2026-12-19T21:03:14Z",
+          "message": "Preserve macOS process taps across transient bundle attribution changes"
         },
         {
-          "sha": "a429d26",
-          "date": "2026-12-19T14:21:15Z",
-          "message": "Keep 768 source frames buffered for 16 kHz headset microphones"
+          "sha": "a2c87ae",
+          "date": "2026-12-19T20:41:01Z",
+          "message": "Keep healthy macOS app taps across brief process list gaps and route helpers independently"
         },
         {
-          "sha": "c41ab94",
-          "date": "2026-12-19T14:05:51Z",
-          "message": "fix(macos): prebuffer GoXLR routes, adapt on first underrun and report callback timing"
+          "sha": "56373da",
+          "date": "2026-12-19T14:57:48Z",
+          "message": "Keep the macOS sampler input open through silence"
         }
       ]
     },
@@ -1475,11 +1475,19 @@
   ],
   "discovered_repos": [
     {
+      "repo": "Daaboulex/goxlr-hm-nix",
+      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
+      "stars": 0,
+      "language": "Nix",
+      "pushed_at": "2026-12-20T10:06:28Z",
+      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
+    },
+    {
       "repo": "WEEEEED/InizioXlr",
       "url": "https://github.com/WEEEEED/InizioXlr",
       "stars": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-19T12:29:44Z",
+      "pushed_at": "2026-12-19T19:24:34Z",
       "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
@@ -1545,14 +1553,6 @@
       "language": null,
       "pushed_at": "2026-12-13T20:43:56Z",
       "description": "REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ, sampler and OBS integration."
-    },
-    {
-      "repo": "Daaboulex/goxlr-hm-nix",
-      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
-      "stars": 0,
-      "language": "Nix",
-      "pushed_at": "2026-12-13T18:59:22Z",
-      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
     },
     {
       "repo": "nodewright/goxlr-mini-rs",

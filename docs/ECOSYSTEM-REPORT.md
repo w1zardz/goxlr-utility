@@ -1,18 +1,17 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-19T14:47:29Z`
+Updated (UTC): `2026-12-20T14:56:17Z`
 
 ## Changes Since Previous Run
 
-- Active fork updated: nichtlegacy/goxlr-utility (+61 ahead) — Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters
-- Watched repo updated: nichtlegacy/goxlr-utility (d28375c) — Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters
-- Watched repo updated: CafeConFenix/MegaMixer (85d6f0b) — fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3)
+- Active fork updated: nichtlegacy/goxlr-utility (+64 ahead) — Preserve macOS process taps across transient bundle attribution changes
+- Watched repo updated: nichtlegacy/goxlr-utility (561a35e) — Preserve macOS process taps across transient bundle attribution changes
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `20`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `21`, behind `3`
 
 ### Open Upstream PRs
 
@@ -47,7 +46,7 @@ _None._
 
 | Fork | Top Branch | Ahead / Behind | Last Push | Latest Commit |
 |---|---|---:|---|---|
-| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | `macos-virtual-audio` | +61 / -0 | 2026-12-19 | Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters |
+| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | `macos-virtual-audio` | +64 / -0 | 2026-12-19 | Preserve macOS process taps across transient bundle attribution changes |
 | [Hoax017/goxlr-utility](https://github.com/Hoax017/goxlr-utility) | `feat/streamdeck-official-plugin` | +1 / -0 | 2026-12-16 | feat: support the official TC-Helicon Stream Deck plugin |
 | [TheAntVenom/GoXLRGB](https://github.com/TheAntVenom/GoXLRGB) | `goxlrgb` | +25 / -13 | 2026-12-16 | Update the README's pictures for the look picker |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | `main` (+7 more) | +120 / -3 | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
@@ -86,7 +85,7 @@ _None._
 | [iammrwrath/NovaXLR](https://github.com/iammrwrath/NovaXLR) | competitor | 2026-12-08 | Update README: point download to releases page, remove redundancy, add UI preview |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | competitor_fork | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | competitor_fork | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
-| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-12-19 | Use native macOS sampler blocks and a lock-free recorder queue with Audio Health counters |
+| [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-12-19 | Preserve macOS process taps across transient bundle attribution changes |
 | [sg448/goxlr-utility](https://github.com/sg448/goxlr-utility) | competitor_fork | 2026-12-05 | Split this Mac's notes out of the public notes |
 | [laforetbrut/goxlr-utility](https://github.com/laforetbrut/goxlr-utility) | competitor_fork | 2026-06-12 | Fix release builds |
 | [7ejal/goxlr-utility](https://github.com/7ejal/goxlr-utility) | competitor_fork | 2026-11-21 | Merge pull request #269 from RytisLT/fix-loop-gap |
@@ -102,6 +101,7 @@ _None._
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
+| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-20 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
 | [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-19 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [AboveConstraints/above-go-xlr](https://github.com/AboveConstraints/above-go-xlr) | Rust | 0 | 2026-12-17 | For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new featur |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-16 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
@@ -111,7 +111,6 @@ _None._
 | [LordAccy/GoXLR-Mayhem-Releases](https://github.com/LordAccy/GoXLR-Mayhem-Releases) | — | 0 | 2026-12-14 | Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion. |
 | [Dev-BigDaemon/goxlr-linux-native](https://github.com/Dev-BigDaemon/goxlr-linux-native) | — | 0 | 2026-12-13 |  |
 | [EtrAZycho/reverna-releases](https://github.com/EtrAZycho/reverna-releases) | — | 1 | 2026-12-13 | REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ |
-| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-13 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
 | [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-13 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
 | [xPatrick096/tastendeck](https://github.com/xPatrick096/tastendeck) | JavaScript | 0 | 2026-12-13 | Eigene Steuer-App für das Elgato Stream Deck XL (v1): Editor, Font-Awesome-Icons, GoXLR, Spotify, OBS – entstanden mit C |
 | [mrpoundsign/TownCrier-GoXLR](https://github.com/mrpoundsign/TownCrier-GoXLR) | Go | 0 | 2026-12-13 | GoXLR Utility WebAssembly plugin for TownCrier |
