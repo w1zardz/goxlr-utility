@@ -1,17 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-20T14:56:17Z`
+Updated (UTC): `2026-12-21T18:19:47Z`
 
 ## Changes Since Previous Run
 
-- Active fork updated: nichtlegacy/goxlr-utility (+64 ahead) — Preserve macOS process taps across transient bundle attribution changes
-- Watched repo updated: nichtlegacy/goxlr-utility (561a35e) — Preserve macOS process taps across transient bundle attribution changes
+- No new commits, releases, issues, PRs, or driver/firmware updates detected.
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `21`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `22`, behind `3`
 
 ### Open Upstream PRs
 
@@ -101,13 +100,14 @@ _None._
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
+| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-21 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
+| [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-21 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
+| [SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK](https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK) | Rust | 0 | 2026-12-21 | GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design. |
 | [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-20 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
-| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-19 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [AboveConstraints/above-go-xlr](https://github.com/AboveConstraints/above-go-xlr) | Rust | 0 | 2026-12-17 | For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new featur |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-16 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-16 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
 | [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-16 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
-| [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-15 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
 | [LordAccy/GoXLR-Mayhem-Releases](https://github.com/LordAccy/GoXLR-Mayhem-Releases) | — | 0 | 2026-12-14 | Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion. |
 | [Dev-BigDaemon/goxlr-linux-native](https://github.com/Dev-BigDaemon/goxlr-linux-native) | — | 0 | 2026-12-13 |  |
 | [EtrAZycho/reverna-releases](https://github.com/EtrAZycho/reverna-releases) | — | 1 | 2026-12-13 | REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ |
@@ -115,4 +115,3 @@ _None._
 | [xPatrick096/tastendeck](https://github.com/xPatrick096/tastendeck) | JavaScript | 0 | 2026-12-13 | Eigene Steuer-App für das Elgato Stream Deck XL (v1): Editor, Font-Awesome-Icons, GoXLR, Spotify, OBS – entstanden mit C |
 | [mrpoundsign/TownCrier-GoXLR](https://github.com/mrpoundsign/TownCrier-GoXLR) | Go | 0 | 2026-12-13 | GoXLR Utility WebAssembly plugin for TownCrier |
 | [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-12 |  |
-| [YTW111/Vino-GoXLR](https://github.com/YTW111/Vino-GoXLR) | — | 0 | 2026-12-10 | VINO Software Updates |

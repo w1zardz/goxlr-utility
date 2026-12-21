@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T14:56:17Z",
+  "generated_at": "2026-12-21T18:19:47Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 21,
+      "ahead_by": 22,
       "behind_by": 3,
-      "pushed_at": "2026-12-19T14:47:30Z"
+      "pushed_at": "2026-12-20T14:56:18Z"
     }
   },
   "active_forks": [
@@ -937,8 +937,8 @@
       "category": "successor",
       "notes": "FrostyCoolSlug next-gen Rust audio mixer",
       "url": "https://github.com/pipeweaver/pipeweaver",
-      "stars": 278,
-      "open_issues": 9,
+      "stars": 279,
+      "open_issues": 10,
       "language": "Rust",
       "pushed_at": "2026-12-02T22:49:11Z",
       "recent_commits": [
@@ -1475,20 +1475,36 @@
   ],
   "discovered_repos": [
     {
+      "repo": "WEEEEED/InizioXlr",
+      "url": "https://github.com/WEEEEED/InizioXlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-21T18:14:15Z",
+      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-GoXLR",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
+      "stars": 1,
+      "language": "PowerShell",
+      "pushed_at": "2026-12-21T14:44:48Z",
+      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
+    },
+    {
+      "repo": "SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
+      "url": "https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-21T12:55:37Z",
+      "description": "GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design."
+    },
+    {
       "repo": "Daaboulex/goxlr-hm-nix",
       "url": "https://github.com/Daaboulex/goxlr-hm-nix",
       "stars": 0,
       "language": "Nix",
       "pushed_at": "2026-12-20T10:06:28Z",
       "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
-    },
-    {
-      "repo": "WEEEEED/InizioXlr",
-      "url": "https://github.com/WEEEEED/InizioXlr",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-19T19:24:34Z",
-      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
       "repo": "AboveConstraints/above-go-xlr",
@@ -1521,14 +1537,6 @@
       "language": null,
       "pushed_at": "2026-12-16T05:19:42Z",
       "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
-    },
-    {
-      "repo": "NerdyTeK/NerdyTeK-GoXLR",
-      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
-      "stars": 1,
-      "language": "PowerShell",
-      "pushed_at": "2026-12-15T03:34:09Z",
-      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
     },
     {
       "repo": "LordAccy/GoXLR-Mayhem-Releases",
@@ -1585,14 +1593,6 @@
       "language": "Python",
       "pushed_at": "2026-12-12T17:51:45Z",
       "description": ""
-    },
-    {
-      "repo": "YTW111/Vino-GoXLR",
-      "url": "https://github.com/YTW111/Vino-GoXLR",
-      "stars": 0,
-      "language": null,
-      "pushed_at": "2026-12-10T16:20:55Z",
-      "description": "VINO Software Updates"
     }
   ],
   "feeds": {
