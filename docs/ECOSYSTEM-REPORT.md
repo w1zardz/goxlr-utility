@@ -1,6 +1,6 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-21T18:19:47Z`
+Updated (UTC): `2026-12-22T16:17:37Z`
 
 ## Changes Since Previous Run
 
@@ -10,7 +10,7 @@ Updated (UTC): `2026-12-21T18:19:47Z`
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `22`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `23`, behind `3`
 
 ### Open Upstream PRs
 
@@ -100,7 +100,10 @@ _None._
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
-| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-21 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
+| [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-22 |  |
+| [gerritgutzeit/goxlr-control](https://github.com/gerritgutzeit/goxlr-control) | C# | 0 | 2026-12-22 |  |
+| [DaddyLuvGuru/NoStringsAudio](https://github.com/DaddyLuvGuru/NoStringsAudio) | C# | 0 | 2026-12-22 | Windows capture volume and optional mic monitoring for wireless headset and GoXLR setups. Free to use, modify and share. |
+| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-22 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-21 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
 | [SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK](https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK) | Rust | 0 | 2026-12-21 | GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design. |
 | [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-20 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
@@ -112,6 +115,3 @@ _None._
 | [Dev-BigDaemon/goxlr-linux-native](https://github.com/Dev-BigDaemon/goxlr-linux-native) | — | 0 | 2026-12-13 |  |
 | [EtrAZycho/reverna-releases](https://github.com/EtrAZycho/reverna-releases) | — | 1 | 2026-12-13 | REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ |
 | [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-13 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
-| [xPatrick096/tastendeck](https://github.com/xPatrick096/tastendeck) | JavaScript | 0 | 2026-12-13 | Eigene Steuer-App für das Elgato Stream Deck XL (v1): Editor, Font-Awesome-Icons, GoXLR, Spotify, OBS – entstanden mit C |
-| [mrpoundsign/TownCrier-GoXLR](https://github.com/mrpoundsign/TownCrier-GoXLR) | Go | 0 | 2026-12-13 | GoXLR Utility WebAssembly plugin for TownCrier |
-| [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-12 |  |
