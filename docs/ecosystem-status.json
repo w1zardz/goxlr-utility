@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:17:37Z",
+  "generated_at": "2026-12-23T16:04:36Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 23,
+      "ahead_by": 24,
       "behind_by": 3,
-      "pushed_at": "2026-12-21T18:19:49Z"
+      "pushed_at": "2026-12-22T16:17:39Z"
     }
   },
   "active_forks": [
@@ -1426,8 +1426,13 @@
       "stars": 3,
       "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-19T10:24:03Z",
+      "pushed_at": "2026-12-23T08:28:16Z",
       "recent_commits": [
+        {
+          "sha": "4ffe66c",
+          "date": "2026-12-23T08:20:14Z",
+          "message": "fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4)"
+        },
         {
           "sha": "85d6f0b",
           "date": "2026-12-19T10:17:13Z",
@@ -1437,11 +1442,6 @@
           "sha": "b02b3a8",
           "date": "2026-12-18T00:00:40Z",
           "message": "chore: cleanup, fix missing cable FX label, less engine work without plugins (0.3.2)"
-        },
-        {
-          "sha": "ff4ae60",
-          "date": "2026-12-17T23:53:34Z",
-          "message": "fix: reorder with pointer dragging instead of HTML5 drag and drop (0.3.1)"
         }
       ]
     },
@@ -1475,6 +1475,54 @@
   ],
   "discovered_repos": [
     {
+      "repo": "nodewright/goxlr-mini-rs",
+      "url": "https://github.com/nodewright/goxlr-mini-rs",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-23T05:59:01Z",
+      "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
+    },
+    {
+      "repo": "ferenyl/goxlrutil_api",
+      "url": "https://github.com/ferenyl/goxlrutil_api",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-23T04:08:27Z",
+      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
+    },
+    {
+      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
+      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
+      "stars": 0,
+      "language": "Python",
+      "pushed_at": "2026-12-23T04:07:10Z",
+      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-GoXLR",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
+      "stars": 1,
+      "language": "PowerShell",
+      "pushed_at": "2026-12-23T00:44:10Z",
+      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-Apps",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-Apps",
+      "stars": 1,
+      "language": "Batchfile",
+      "pushed_at": "2026-12-23T00:44:10Z",
+      "description": "NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or together."
+    },
+    {
+      "repo": "JoFaTech02/goxlr-split",
+      "url": "https://github.com/JoFaTech02/goxlr-split",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-23T00:12:20Z",
+      "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
+    },
+    {
       "repo": "RealSchnobel/GoXLR-PAD",
       "url": "https://github.com/RealSchnobel/GoXLR-PAD",
       "stars": 0,
@@ -1507,14 +1555,6 @@
       "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
-      "repo": "NerdyTeK/NerdyTeK-GoXLR",
-      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
-      "stars": 1,
-      "language": "PowerShell",
-      "pushed_at": "2026-12-21T14:44:48Z",
-      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
-    },
-    {
       "repo": "SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
       "url": "https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
       "stars": 0,
@@ -1539,22 +1579,6 @@
       "description": "For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new features"
     },
     {
-      "repo": "ferenyl/goxlrutil_api",
-      "url": "https://github.com/ferenyl/goxlrutil_api",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-16T07:31:14Z",
-      "description": "Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state."
-    },
-    {
-      "repo": "ferenyl/homeassistant-integration-goxlr-utility",
-      "url": "https://github.com/ferenyl/homeassistant-integration-goxlr-utility",
-      "stars": 0,
-      "language": "Python",
-      "pushed_at": "2026-12-16T07:27:17Z",
-      "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
-    },
-    {
       "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
       "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
       "stars": 8,
@@ -1563,36 +1587,12 @@
       "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
     },
     {
-      "repo": "LordAccy/GoXLR-Mayhem-Releases",
-      "url": "https://github.com/LordAccy/GoXLR-Mayhem-Releases",
-      "stars": 0,
-      "language": null,
-      "pushed_at": "2026-12-14T09:38:08Z",
-      "description": "Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion."
-    },
-    {
       "repo": "Dev-BigDaemon/goxlr-linux-native",
       "url": "https://github.com/Dev-BigDaemon/goxlr-linux-native",
       "stars": 0,
       "language": null,
       "pushed_at": "2026-12-13T21:44:37Z",
       "description": ""
-    },
-    {
-      "repo": "EtrAZycho/reverna-releases",
-      "url": "https://github.com/EtrAZycho/reverna-releases",
-      "stars": 1,
-      "language": null,
-      "pushed_at": "2026-12-13T20:43:56Z",
-      "description": "REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ, sampler and OBS integration."
-    },
-    {
-      "repo": "nodewright/goxlr-mini-rs",
-      "url": "https://github.com/nodewright/goxlr-mini-rs",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-13T17:08:28Z",
-      "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
     }
   ],
   "feeds": {

@@ -1,16 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-22T16:17:37Z`
+Updated (UTC): `2026-12-23T16:04:36Z`
 
 ## Changes Since Previous Run
 
-- No new commits, releases, issues, PRs, or driver/firmware updates detected.
+- Watched repo updated: CafeConFenix/MegaMixer (4ffe66c) — fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4)
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `23`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `24`, behind `3`
 
 ### Open Upstream PRs
 
@@ -93,25 +93,25 @@ _None._
 | [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
-| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-19 | fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3) |
+| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-23 | fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4) |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 
 ## Newly Discovered Active GoXLR Repositories
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
+| [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-23 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
+| [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-23 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
+| [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-23 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
+| [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-23 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
+| [NerdyTeK/NerdyTeK-Apps](https://github.com/NerdyTeK/NerdyTeK-Apps) | Batchfile | 1 | 2026-12-23 | NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or toge |
+| [JoFaTech02/goxlr-split](https://github.com/JoFaTech02/goxlr-split) | Rust | 0 | 2026-12-23 | An unofficial Mac app that brings the GoXLR's Windows channels to macOS. |
 | [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-22 |  |
 | [gerritgutzeit/goxlr-control](https://github.com/gerritgutzeit/goxlr-control) | C# | 0 | 2026-12-22 |  |
 | [DaddyLuvGuru/NoStringsAudio](https://github.com/DaddyLuvGuru/NoStringsAudio) | C# | 0 | 2026-12-22 | Windows capture volume and optional mic monitoring for wireless headset and GoXLR setups. Free to use, modify and share. |
 | [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-22 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
-| [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-21 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
 | [SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK](https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK) | Rust | 0 | 2026-12-21 | GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design. |
 | [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-20 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
 | [AboveConstraints/above-go-xlr](https://github.com/AboveConstraints/above-go-xlr) | Rust | 0 | 2026-12-17 | For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new featur |
-| [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-16 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
-| [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-16 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
 | [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-16 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
-| [LordAccy/GoXLR-Mayhem-Releases](https://github.com/LordAccy/GoXLR-Mayhem-Releases) | — | 0 | 2026-12-14 | Public downloads and update files for GoXLR Mayhem, an independent GoXLR Utility companion. |
 | [Dev-BigDaemon/goxlr-linux-native](https://github.com/Dev-BigDaemon/goxlr-linux-native) | — | 0 | 2026-12-13 |  |
-| [EtrAZycho/reverna-releases](https://github.com/EtrAZycho/reverna-releases) | — | 1 | 2026-12-13 | REVERNA: a modern control app for the TC-Helicon GoXLR and GoXLR Mini on Windows. Interactive mixer, lighting, Guided EQ |
-| [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-13 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
