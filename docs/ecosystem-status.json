@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T16:04:36Z",
+  "generated_at": "2026-12-24T15:59:13Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 24,
+      "ahead_by": 25,
       "behind_by": 3,
-      "pushed_at": "2026-12-22T16:17:39Z"
+      "pushed_at": "2026-12-23T16:04:37Z"
     }
   },
   "active_forks": [
@@ -1479,8 +1479,40 @@
       "url": "https://github.com/nodewright/goxlr-mini-rs",
       "stars": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-23T05:59:01Z",
+      "pushed_at": "2026-12-24T15:28:45Z",
       "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
+    },
+    {
+      "repo": "Daaboulex/goxlr-hm-nix",
+      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
+      "stars": 0,
+      "language": "Nix",
+      "pushed_at": "2026-12-24T09:58:34Z",
+      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
+    },
+    {
+      "repo": "Studiot29/2027-for-goxlr",
+      "url": "https://github.com/Studiot29/2027-for-goxlr",
+      "stars": 0,
+      "language": "Swift",
+      "pushed_at": "2026-12-23T22:51:07Z",
+      "description": "Native macOS app for the GoXLR Mini. Unofficial, not affiliated with TC-Helicon or Music Tribe."
+    },
+    {
+      "repo": "JoFaTech02/goxlr-split",
+      "url": "https://github.com/JoFaTech02/goxlr-split",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-23T18:42:51Z",
+      "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
+    },
+    {
+      "repo": "WEEEEED/InizioXlr",
+      "url": "https://github.com/WEEEEED/InizioXlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-23T18:18:17Z",
+      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
       "repo": "ferenyl/goxlrutil_api",
@@ -1515,14 +1547,6 @@
       "description": "NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or together."
     },
     {
-      "repo": "JoFaTech02/goxlr-split",
-      "url": "https://github.com/JoFaTech02/goxlr-split",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-23T00:12:20Z",
-      "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
-    },
-    {
       "repo": "RealSchnobel/GoXLR-PAD",
       "url": "https://github.com/RealSchnobel/GoXLR-PAD",
       "stars": 0,
@@ -1547,14 +1571,6 @@
       "description": "Windows capture volume and optional mic monitoring for wireless headset and GoXLR setups. Free to use, modify and share."
     },
     {
-      "repo": "WEEEEED/InizioXlr",
-      "url": "https://github.com/WEEEEED/InizioXlr",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-22T01:30:26Z",
-      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
-    },
-    {
       "repo": "SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
       "url": "https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK",
       "stars": 0,
@@ -1563,28 +1579,12 @@
       "description": "GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design."
     },
     {
-      "repo": "Daaboulex/goxlr-hm-nix",
-      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
-      "stars": 0,
-      "language": "Nix",
-      "pushed_at": "2026-12-20T10:06:28Z",
-      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
-    },
-    {
       "repo": "AboveConstraints/above-go-xlr",
       "url": "https://github.com/AboveConstraints/above-go-xlr",
       "stars": 0,
       "language": "Rust",
       "pushed_at": "2026-12-17T21:35:31Z",
       "description": "For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new features"
-    },
-    {
-      "repo": "AstralBenefactorKind/Goxlr-Full-Setup",
-      "url": "https://github.com/AstralBenefactorKind/Goxlr-Full-Setup",
-      "stars": 8,
-      "language": null,
-      "pushed_at": "2026-12-16T05:19:42Z",
-      "description": "goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily desktop use."
     },
     {
       "repo": "Dev-BigDaemon/goxlr-linux-native",

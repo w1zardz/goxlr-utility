@@ -1,16 +1,16 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-23T16:04:36Z`
+Updated (UTC): `2026-12-24T15:59:13Z`
 
 ## Changes Since Previous Run
 
-- Watched repo updated: CafeConFenix/MegaMixer (4ffe66c) — fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4)
+- No new commits, releases, issues, PRs, or driver/firmware updates detected.
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `24`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `25`, behind `3`
 
 ### Open Upstream PRs
 
@@ -100,18 +100,18 @@ _None._
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
-| [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-23 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
+| [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-24 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
+| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-24 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
+| [Studiot29/2027-for-goxlr](https://github.com/Studiot29/2027-for-goxlr) | Swift | 0 | 2026-12-23 | Native macOS app for the GoXLR Mini. Unofficial, not affiliated with TC-Helicon or Music Tribe. |
+| [JoFaTech02/goxlr-split](https://github.com/JoFaTech02/goxlr-split) | Rust | 0 | 2026-12-23 | An unofficial Mac app that brings the GoXLR's Windows channels to macOS. |
+| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-23 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-23 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-23 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
 | [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-23 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |
 | [NerdyTeK/NerdyTeK-Apps](https://github.com/NerdyTeK/NerdyTeK-Apps) | Batchfile | 1 | 2026-12-23 | NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or toge |
-| [JoFaTech02/goxlr-split](https://github.com/JoFaTech02/goxlr-split) | Rust | 0 | 2026-12-23 | An unofficial Mac app that brings the GoXLR's Windows channels to macOS. |
 | [RealSchnobel/GoXLR-PAD](https://github.com/RealSchnobel/GoXLR-PAD) | Python | 0 | 2026-12-22 |  |
 | [gerritgutzeit/goxlr-control](https://github.com/gerritgutzeit/goxlr-control) | C# | 0 | 2026-12-22 |  |
 | [DaddyLuvGuru/NoStringsAudio](https://github.com/DaddyLuvGuru/NoStringsAudio) | C# | 0 | 2026-12-22 | Windows capture volume and optional mic monitoring for wireless headset and GoXLR setups. Free to use, modify and share. |
-| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-22 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK](https://github.com/SpiKeDSGN/GoXLR-App-CUSTOM-BY-SK) | Rust | 0 | 2026-12-21 | GoXLR App - CUSTOM BY SK: app per Windows per controllare GoXLR e GoXLR Mini. App creata da SK Design. |
-| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-20 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
 | [AboveConstraints/above-go-xlr](https://github.com/AboveConstraints/above-go-xlr) | Rust | 0 | 2026-12-17 | For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new featur |
-| [AstralBenefactorKind/Goxlr-Full-Setup](https://github.com/AstralBenefactorKind/Goxlr-Full-Setup) | — | 8 | 2026-12-16 | goxlr setup — goxlr setup — Windows setup and configuration. Windows install walkthrough, configuration notes, and daily |
 | [Dev-BigDaemon/goxlr-linux-native](https://github.com/Dev-BigDaemon/goxlr-linux-native) | — | 0 | 2026-12-13 |  |
