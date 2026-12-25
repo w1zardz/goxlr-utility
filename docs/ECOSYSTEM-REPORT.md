@@ -1,16 +1,17 @@
 # GoXLR Ecosystem Monitor Report
 
-Updated (UTC): `2026-12-24T15:59:13Z`
+Updated (UTC): `2026-12-25T16:03:36Z`
 
 ## Changes Since Previous Run
 
-- No new commits, releases, issues, PRs, or driver/firmware updates detected.
+- Watched repo updated: iammrwrath/NovaXLR (fad1835) — fix(daemon): allow dead_code on is_mute_chat_button_toggle for clippy
+- Watched repo updated: CafeConFenix/MegaMixer (ffd9ca6) — fix: load saved plugins one at a time at startup (0.3.7)
 
 ## Upstream vs Our Fork
 
 - **Upstream:** `GoXLR-on-Linux/goxlr-utility` (`main` @ `86241e4`, 2026-12-08T22:26:32Z): Merge pull request #271 from AnthonyFuller/fix/stale-encoder-states
 - **Latest Release:** `v1.2.4` (2026-02-23T23:11:23Z)
-- **Our Fork:** `w1zardz/goxlr-utility` — ahead `25`, behind `3`
+- **Our Fork:** `w1zardz/goxlr-utility` — ahead `26`, behind `3`
 
 ### Open Upstream PRs
 
@@ -81,7 +82,7 @@ _None._
 | [MyNamesEMurray/goxlr-utility](https://github.com/MyNamesEMurray/goxlr-utility) | competitor_fork | 2026-11-04 | Audit fixes: remove activator RCE, firmware/locale/macOS UI, single instance, timeouts, ranges, tests |
 | [HELLOZOYEAH/goxlr-excellent](https://github.com/HELLOZOYEAH/goxlr-excellent) | competitor_fork | 2026-11-29 | GoXLR Excellent 2026.11.29.9 |
 | [RussianSanta12/GoXLR-Reviveware](https://github.com/RussianSanta12/GoXLR-Reviveware) | competitor | 2026-12-04 | feat(autotune): v2 - louder, fuller, keyboard-aware, mic profile export (#2) |
-| [iammrwrath/NovaXLR](https://github.com/iammrwrath/NovaXLR) | competitor | 2026-12-08 | Update README: point download to releases page, remove redundancy, add UI preview |
+| [iammrwrath/NovaXLR](https://github.com/iammrwrath/NovaXLR) | competitor | 2026-12-25 | fix(daemon): allow dead_code on is_mute_chat_button_toggle for clippy |
 | [Anthrasys/GoXLR-Studio](https://github.com/Anthrasys/GoXLR-Studio) | competitor_fork | 2026-11-29 | fix(audio): clean SM7B gain-staging, anti-buzz EQ, and balanced studio compressor |
 | [powange/goxlr-desk](https://github.com/powange/goxlr-desk) | competitor_fork | 2026-12-13 | Merge pull request #14 from powange/release/1.0.3 |
 | [nichtlegacy/goxlr-utility](https://github.com/nichtlegacy/goxlr-utility) | competitor_fork | 2026-12-19 | Preserve macOS process taps across transient bundle attribution changes |
@@ -93,18 +94,18 @@ _None._
 | [kajusnau/goxlr-utility](https://github.com/kajusnau/goxlr-utility) | competitor_fork | 2026-09-30 | Merge pull request #269 from RytisLT/fix-loop-gap |
 | [Jefedi/goxlr-utility](https://github.com/Jefedi/goxlr-utility) | competitor_fork | 2026-07-24 | ci: add Windows build workflow |
 | [takashiski/goxlr-utility](https://github.com/takashiski/goxlr-utility) | competitor_fork | 2026-07-08 | Merge pull request #259 from KindarConrath/sampler-bank-switch |
-| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-23 | fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4) |
+| [CafeConFenix/MegaMixer](https://github.com/CafeConFenix/MegaMixer) | competitor | 2026-12-24 | fix: load saved plugins one at a time at startup (0.3.7) |
 | [parzival-space/obs-goxlr-fader-sync-plugin](https://github.com/parzival-space/obs-goxlr-fader-sync-plugin) | ecosystem | 2026-11-22 | feat(mute behaviour): Improve Mute Behaviour Implementation (#46) |
 
 ## Newly Discovered Active GoXLR Repositories
 
 | Repository | Lang | Stars | Last Push | Description |
 |---|---|---:|---|---|
+| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-25 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
+| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-25 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [nodewright/goxlr-mini-rs](https://github.com/nodewright/goxlr-mini-rs) | Rust | 0 | 2026-12-24 | Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe |
-| [Daaboulex/goxlr-hm-nix](https://github.com/Daaboulex/goxlr-hm-nix) | Nix | 0 | 2026-12-24 | GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client |
 | [Studiot29/2027-for-goxlr](https://github.com/Studiot29/2027-for-goxlr) | Swift | 0 | 2026-12-23 | Native macOS app for the GoXLR Mini. Unofficial, not affiliated with TC-Helicon or Music Tribe. |
 | [JoFaTech02/goxlr-split](https://github.com/JoFaTech02/goxlr-split) | Rust | 0 | 2026-12-23 | An unofficial Mac app that brings the GoXLR's Windows channels to macOS. |
-| [WEEEEED/InizioXlr](https://github.com/WEEEEED/InizioXlr) | Rust | 0 | 2026-12-23 | Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App |
 | [ferenyl/goxlrutil_api](https://github.com/ferenyl/goxlrutil_api) | Python | 0 | 2026-12-23 | Async Python library for the GoXLR Utility daemon over Unix socket, HTTP or WebSocket, with typed models and live state. |
 | [ferenyl/homeassistant-integration-goxlr-utility](https://github.com/ferenyl/homeassistant-integration-goxlr-utility) | Python | 0 | 2026-12-23 | Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting. |
 | [NerdyTeK/NerdyTeK-GoXLR](https://github.com/NerdyTeK/NerdyTeK-GoXLR) | PowerShell | 1 | 2026-12-23 | A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music. |

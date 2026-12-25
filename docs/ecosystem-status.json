@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T15:59:13Z",
+  "generated_at": "2026-12-25T16:03:36Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 25,
+      "ahead_by": 26,
       "behind_by": 3,
-      "pushed_at": "2026-12-23T16:04:37Z"
+      "pushed_at": "2026-12-25T02:16:46Z"
     }
   },
   "active_forks": [
@@ -1102,22 +1102,22 @@
       "stars": 0,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-08T02:38:08Z",
+      "pushed_at": "2026-12-25T06:32:27Z",
       "recent_commits": [
         {
-          "sha": "5cac260",
-          "date": "2026-12-08T02:38:03Z",
-          "message": "Update README: point download to releases page, remove redundancy, add UI preview"
+          "sha": "fad1835",
+          "date": "2026-12-25T06:32:24Z",
+          "message": "fix(daemon): allow dead_code on is_mute_chat_button_toggle for clippy"
         },
         {
-          "sha": "e8b5c26",
-          "date": "2026-12-08T02:26:59Z",
-          "message": "chore: bump version to 1.2.27"
+          "sha": "74c8c09",
+          "date": "2026-12-25T06:26:57Z",
+          "message": "feat(ui): make all GoXLR visualiser buttons clickable (v1.2.36)"
         },
         {
-          "sha": "c1efc93",
-          "date": "2026-12-07T22:25:19Z",
-          "message": "fix(installer): declare DriverInstalled before DoInit in NSIS script (v1.2.26)"
+          "sha": "2d59e87",
+          "date": "2026-12-25T06:22:24Z",
+          "message": "docs: document updated NovaXLR Windows setup installer and RNNoise in README"
         }
       ]
     },
@@ -1423,25 +1423,25 @@
       "category": "competitor",
       "notes": "Windows 11 Rust/Tauri digital audio router with GoXLR Utility integration",
       "url": "https://github.com/CafeConFenix/MegaMixer",
-      "stars": 3,
+      "stars": 4,
       "open_issues": 1,
       "language": "Rust",
-      "pushed_at": "2026-12-23T08:28:16Z",
+      "pushed_at": "2026-12-24T23:45:52Z",
       "recent_commits": [
         {
-          "sha": "4ffe66c",
-          "date": "2026-12-23T08:20:14Z",
-          "message": "fix: robust Windows autostart, plugins load themselves at startup and retry (0.3.4)"
+          "sha": "ffd9ca6",
+          "date": "2026-12-24T23:39:52Z",
+          "message": "fix: load saved plugins one at a time at startup (0.3.7)"
         },
         {
-          "sha": "85d6f0b",
-          "date": "2026-12-19T10:17:13Z",
-          "message": "fix: plugins no longer switched off after PC restart; routing panics no longer close the app (0.3.3)"
+          "sha": "b438998",
+          "date": "2026-12-24T23:27:52Z",
+          "message": "fix: park apps with effects on a detected virtual cable; reactivate plugins once; FX state dot (0.3.6)"
         },
         {
-          "sha": "b02b3a8",
-          "date": "2026-12-18T00:00:40Z",
-          "message": "chore: cleanup, fix missing cable FX label, less engine work without plugins (0.3.2)"
+          "sha": "ffb4834",
+          "date": "2026-12-24T23:05:58Z",
+          "message": "fix: second autostart route via Startup folder shortcut; log launch args (0.3.5)"
         }
       ]
     },
@@ -1475,20 +1475,28 @@
   ],
   "discovered_repos": [
     {
+      "repo": "Daaboulex/goxlr-hm-nix",
+      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
+      "stars": 0,
+      "language": "Nix",
+      "pushed_at": "2026-12-25T14:01:52Z",
+      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
+    },
+    {
+      "repo": "WEEEEED/InizioXlr",
+      "url": "https://github.com/WEEEEED/InizioXlr",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-25T00:19:03Z",
+      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
+    },
+    {
       "repo": "nodewright/goxlr-mini-rs",
       "url": "https://github.com/nodewright/goxlr-mini-rs",
       "stars": 0,
       "language": "Rust",
       "pushed_at": "2026-12-24T15:28:45Z",
       "description": "Clean-room pure-Rust daemon, CLI, protocol, Kani proofs, and Wayland GPUI controller for TC-Helicon GoXLR Mini (1220:8fe4)"
-    },
-    {
-      "repo": "Daaboulex/goxlr-hm-nix",
-      "url": "https://github.com/Daaboulex/goxlr-hm-nix",
-      "stars": 0,
-      "language": "Nix",
-      "pushed_at": "2026-12-24T09:58:34Z",
-      "description": "GoXLR Utility Home Manager module for NixOS - declarative mixer state (faders, routing, mic, effects) via goxlr-client"
     },
     {
       "repo": "Studiot29/2027-for-goxlr",
@@ -1505,14 +1513,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-23T18:42:51Z",
       "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
-    },
-    {
-      "repo": "WEEEEED/InizioXlr",
-      "url": "https://github.com/WEEEEED/InizioXlr",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-23T18:18:17Z",
-      "description": "Open-source controller app for the GoXLR and GoXLR Mini, a replacement for the official GoXLR App"
     },
     {
       "repo": "ferenyl/goxlrutil_api",
