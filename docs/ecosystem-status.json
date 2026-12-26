@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T16:03:36Z",
+  "generated_at": "2026-12-26T15:24:20Z",
   "upstream": {
     "repo": "GoXLR-on-Linux/goxlr-utility",
     "default_branch": "main",
@@ -125,9 +125,9 @@
     "our_fork": {
       "repo": "w1zardz/goxlr-utility",
       "default_branch": "main",
-      "ahead_by": 26,
+      "ahead_by": 27,
       "behind_by": 3,
-      "pushed_at": "2026-12-25T02:16:46Z"
+      "pushed_at": "2026-12-25T16:03:37Z"
     }
   },
   "active_forks": [
@@ -1102,22 +1102,22 @@
       "stars": 0,
       "open_issues": 0,
       "language": "Rust",
-      "pushed_at": "2026-12-25T06:32:27Z",
+      "pushed_at": "2026-12-26T08:39:21Z",
       "recent_commits": [
+        {
+          "sha": "556e401",
+          "date": "2026-12-26T08:39:21Z",
+          "message": "chore(ci): optimize GitHub Actions workflow for faster commits"
+        },
+        {
+          "sha": "325660c",
+          "date": "2026-12-26T08:32:03Z",
+          "message": "chore(ui): remove duplicate bottom version button (v1.2.37)"
+        },
         {
           "sha": "fad1835",
           "date": "2026-12-25T06:32:24Z",
           "message": "fix(daemon): allow dead_code on is_mute_chat_button_toggle for clippy"
-        },
-        {
-          "sha": "74c8c09",
-          "date": "2026-12-25T06:26:57Z",
-          "message": "feat(ui): make all GoXLR visualiser buttons clickable (v1.2.36)"
-        },
-        {
-          "sha": "2d59e87",
-          "date": "2026-12-25T06:22:24Z",
-          "message": "docs: document updated NovaXLR Windows setup installer and RNNoise in README"
         }
       ]
     },
@@ -1475,6 +1475,38 @@
   ],
   "discovered_repos": [
     {
+      "repo": "PaPaStangy/NACRE",
+      "url": "https://github.com/PaPaStangy/NACRE",
+      "stars": 0,
+      "language": null,
+      "pushed_at": "2026-12-26T14:44:48Z",
+      "description": "Ton micro, ton jeu, tes amis et ta musique sur un seul écran. Pour Windows, avec ou sans GoXLR Mini."
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-GoXLR",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
+      "stars": 1,
+      "language": "PowerShell",
+      "pushed_at": "2026-12-26T13:47:35Z",
+      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
+    },
+    {
+      "repo": "NerdyTeK/NerdyTeK-Apps",
+      "url": "https://github.com/NerdyTeK/NerdyTeK-Apps",
+      "stars": 1,
+      "language": "Batchfile",
+      "pushed_at": "2026-12-26T13:47:35Z",
+      "description": "NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or together."
+    },
+    {
+      "repo": "JoFaTech02/goxlr-split",
+      "url": "https://github.com/JoFaTech02/goxlr-split",
+      "stars": 0,
+      "language": "Rust",
+      "pushed_at": "2026-12-25T21:23:40Z",
+      "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
+    },
+    {
       "repo": "Daaboulex/goxlr-hm-nix",
       "url": "https://github.com/Daaboulex/goxlr-hm-nix",
       "stars": 0,
@@ -1507,14 +1539,6 @@
       "description": "Native macOS app for the GoXLR Mini. Unofficial, not affiliated with TC-Helicon or Music Tribe."
     },
     {
-      "repo": "JoFaTech02/goxlr-split",
-      "url": "https://github.com/JoFaTech02/goxlr-split",
-      "stars": 0,
-      "language": "Rust",
-      "pushed_at": "2026-12-23T18:42:51Z",
-      "description": "An unofficial Mac app that brings the GoXLR's Windows channels to macOS."
-    },
-    {
       "repo": "ferenyl/goxlrutil_api",
       "url": "https://github.com/ferenyl/goxlrutil_api",
       "stars": 0,
@@ -1529,22 +1553,6 @@
       "language": "Python",
       "pushed_at": "2026-12-23T04:07:10Z",
       "description": "Home Assistant integration (HACS) for GoXLR Utility: volume, mute, profiles, routing and lighting."
-    },
-    {
-      "repo": "NerdyTeK/NerdyTeK-GoXLR",
-      "url": "https://github.com/NerdyTeK/NerdyTeK-GoXLR",
-      "stars": 1,
-      "language": "PowerShell",
-      "pushed_at": "2026-12-23T00:44:10Z",
-      "description": "A small, clean control panel for the TC-Helicon GoXLR (beta). Works with GoXLR Utility. Pairs with NerdyTeK Music."
-    },
-    {
-      "repo": "NerdyTeK/NerdyTeK-Apps",
-      "url": "https://github.com/NerdyTeK/NerdyTeK-Apps",
-      "stars": 1,
-      "language": "Batchfile",
-      "pushed_at": "2026-12-23T00:44:10Z",
-      "description": "NerdyTeK Music + NerdyTeK GoXLR in one download. Two small Windows apps for gaming and streaming that work alone or together."
     },
     {
       "repo": "RealSchnobel/GoXLR-PAD",
@@ -1585,14 +1593,6 @@
       "language": "Rust",
       "pushed_at": "2026-12-17T21:35:31Z",
       "description": "For of the open source Go XLR Utility, after GoXLR official app / drivers discontinuation, gives a new UI and new features"
-    },
-    {
-      "repo": "Dev-BigDaemon/goxlr-linux-native",
-      "url": "https://github.com/Dev-BigDaemon/goxlr-linux-native",
-      "stars": 0,
-      "language": null,
-      "pushed_at": "2026-12-13T21:44:37Z",
-      "description": ""
     }
   ],
   "feeds": {
